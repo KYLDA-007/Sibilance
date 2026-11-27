@@ -4,6 +4,10 @@
 #include <QPushButton>
 #include <QBoxLayout>
 #include <QStackedWidget>
+#include <QFileDialog>
+#include <QMediaPlayer>
+#include <QAudioOutput>
+#include <QUrl>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -16,18 +20,67 @@ MainWindow::MainWindow(QWidget *parent)
     QFont font = label1->font();
     font.setPointSize(70);
     label1->setFont(font);
-    QPushButton *button1 = new QPushButton("pre-amps");
+    QPushButton *button1 = new QPushButton("Audio");
+    button1->setFixedSize(150, 50);
     QWidget *central = new QWidget;
     QVBoxLayout *layout = new QVBoxLayout(central);
     layout->addWidget(label1);
-    layout->addWidget(button1);
+    layout->addWidget(button1, 0, Qt::AlignBottom | Qt::AlignHCenter);
     QWidget *page2 = new QWidget;
+    QLabel *label2 = new QLabel("Audio");
+    label2->setAlignment(Qt::AlignTop | Qt::AlignHCenter);
+    QFont font2 = label2->font();
+    font2.setPointSize(60);
+    label2->setFont(font2);
+    QVBoxLayout *layout2 = new QVBoxLayout(page2);
+    QPushButton *buttonBack = new QPushButton("back");
+    QPushButton *buttonopen = new QPushButton("Open");
+    QLabel *labelFile = new QLabel("No file");
+    QPushButton *buttonplay = new QPushButton("Play");
+    buttonplay->hide();
+    QMediaPlayer *player = new QMediaPlayer(this);
+    QAudioOutput *audioOutput = new QAudioOutput(this);
+    player->setAudioOutput(audioOutput);
+    audioOutput->setVolume(0.5);
+    buttonBack->setFixedSize(150, 50);
+    layout2->addWidget(label2);
+    layout2->addWidget(buttonopen, 0, Qt::AlignCenter);
+    buttonopen->setFixedSize(200, 75);
+    layout2->addWidget(labelFile);
+    layout2->addWidget(buttonplay, 0, Qt::AlignCenter);
+    buttonplay->setFixedSize(150, 50);
+    layout2->addWidget(buttonBack, 0, Qt::AlignCenter);
     QStackedWidget *pages = new QStackedWidget;
     pages->addWidget(central);
     pages->addWidget(page2);
     setCentralWidget(pages);
     connect(button1, &QPushButton::clicked, this, [pages](){
         pages->setCurrentIndex(1);
+    });
+    connect(buttonBack, &QPushButton::clicked, this, [pages](){
+        pages->setCurrentIndex(0);
+    });
+    connect(buttonopen, &QPushButton::clicked, this, [this, labelFile, player, buttonplay] () {
+        QString path = QFileDialog::getOpenFileName(
+            this, "Open audio file", QString(),
+            "Audio files (*.mp3 *.wav *.ogg *.flac)");
+
+            if (path.isEmpty()) {
+                return;
+            }
+            labelFile->setText(path);
+            player->setSource(QUrl::fromLocalFile(path));
+            buttonplay-> setText("Play");
+            buttonplay->show();
+    });
+    connect(buttonplay, &QPushButton::clicked, this, [player, buttonplay](){
+        if (player->playbackState() == QMediaPlayer::PlayingState) {
+            player->pause();
+            buttonplay->setText("Play");
+        } else {
+            player->play();
+            buttonplay->setText("Pause");
+        }
     });
 }
 

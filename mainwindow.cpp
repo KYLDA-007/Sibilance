@@ -3,6 +3,7 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QBoxLayout>
+#include <QStackedWidget>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -20,10 +21,13 @@ MainWindow::MainWindow(QWidget *parent)
     QVBoxLayout *layout = new QVBoxLayout(central);
     layout->addWidget(label1);
     layout->addWidget(button1);
-    setCentralWidget(central);
-
-    connect(button1, &QPushButton::clicked, this, [label1](){
-        label1->setText("clicked");
+    QWidget *page2 = new QWidget;
+    QStackedWidget *pages = new QStackedWidget;
+    pages->addWidget(central);
+    pages->addWidget(page2);
+    setCentralWidget(pages);
+    connect(button1, &QPushButton::clicked, this, [pages](){
+        pages->setCurrentIndex(1);
     });
 }
 

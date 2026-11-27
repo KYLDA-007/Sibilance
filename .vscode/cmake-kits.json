@@ -1,0 +1,23 @@
+[
+  {
+    "name": "Qt 6.4.2 host GCC",
+    "description": "System Qt 6 + GCC",
+    "compilers": {
+      "C": "/usr/bin/gcc",
+      "CXX": "/usr/bin/g++"
+    },
+    "toolchainFile": "/usr/lib/x86_64-linux-gnu/cmake/Qt6/qt.toolchain.cmake",
+    "environmentVariables": {
+      "VSCODE_QT_QTPATHS_EXE": "/usr/bin/qtpaths6"
+    },
+    "cmakeSettings": {
+      "QT_QML_GENERATE_QMLLS_INI": "ON",
+      "CMAKE_CXX_FLAGS_DEBUG_INIT": "-DQT_QML_DEBUG -DQT_DECLARATIVE_DEBUG",
+      "CMAKE_CXX_FLAGS_RELWITHDEBINFO_INIT": "-DQT_QML_DEBUG -DQT_DECLARATIVE_DEBUG"
+    },
+    "preferredGenerator": {
+      "name": "Ninja"
+    },
+    "isTrusted": true
+  }
+]

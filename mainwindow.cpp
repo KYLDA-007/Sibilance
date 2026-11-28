@@ -9,12 +9,45 @@
 #include <QAudioOutput>
 #include <QUrl>
 
+
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
+   
+    pages = new QStackedWidget;
+    pages->addWidget(createMainPage());
+    pages->addWidget(createAudioPage());
+    pages->addWidget(createSpeakerPage());
+    setCentralWidget(pages);
+    setStyleSheet (
+        "QWidget {"
+        " background-color: #1e1e1e;"
+        " color: #e0e0e0;"
+        "}"
+        "QPushButton {"
+        " border-radius: 12px;"
+        " border: 1px solid #5a5a8a;"
+        " padding: 12px;"
+        " font-size: 25px;"
+        "}"
 
+        "QPushButton:hover {background-color: #60c242;}"
+        "QPushButton:pressed {background-color: #287007;}"
+    );
+}
+
+MainWindow::~MainWindow()
+{
+    delete ui;
+}
+void MainWindow::Preamps()
+{
+    ui-> stackedWidget-> setCurrentIndex(1);
+}
+QWidget *MainWindow::createMainPage()
+{
     QLabel *label1 = new QLabel ("Sibilance");                  
     label1->setAlignment(Qt::AlignTop | Qt::AlignHCenter);
     QFont font = label1->font();
@@ -23,17 +56,23 @@ MainWindow::MainWindow(QWidget *parent)
     QPushButton *button1 = new QPushButton("Audio");
     button1->setFixedSize(150, 50);
     QWidget *central = new QWidget;
-    QWidget *speakerdatabase = new QWidget;
     QVBoxLayout *layout = new QVBoxLayout(central);
-    QVBoxLayout *layoutspeaker = new QVBoxLayout(speakerdatabase);
     QPushButton *speakers = new QPushButton("Speaker database");
-    QPushButton *backfromspeakers = new QPushButton("back");
-    backfromspeakers->setFixedSize(150, 50);
-    layoutspeaker->addWidget(backfromspeakers, 0, Qt::AlignBottom | Qt::AlignHCenter);
-    layoutspeaker->addWidget(speakers);
     layout->addWidget(label1);
     layout->addWidget(button1, 0, Qt::AlignBottom | Qt::AlignHCenter);
     layout->addWidget(speakers);
+    connect(button1, &QPushButton::clicked, this, [this](){
+        pages->setCurrentIndex(1);
+    });
+
+    connect(speakers, &QPushButton::clicked, this, [this](){
+        pages->setCurrentIndex(2);
+    });
+
+    return central;
+}
+QWidget *MainWindow::createAudioPage()
+{
     QWidget *page2 = new QWidget;
     QLabel *label2 = new QLabel("Audio");
     label2->setAlignment(Qt::AlignTop | Qt::AlignHCenter);
@@ -64,39 +103,7 @@ MainWindow::MainWindow(QWidget *parent)
     layout2->addWidget(buttonplay, 0, Qt::AlignCenter);
     buttonplay->setFixedSize(150, 50);
     layout2->addWidget(buttonBack, 0, Qt::AlignCenter);
-    QStackedWidget *pages = new QStackedWidget;
-    pages->addWidget(central);
-    pages->addWidget(page2);
-    pages->addWidget(speakerdatabase);
-    setCentralWidget(pages);
-    setStyleSheet (
-        "QWidget {"
-        " background-color: #1e1e1e;"
-        " color: #e0e0e0;"
-        "}"
-        "QPushButton {"
-        " border-radius: 12px;"
-        " border: 1px solid #5a5a8a;"
-        " padding: 12px;"
-        " font-size: 25px;"
-        "}"
-
-        "QPushButton:hover {background-color: #60c242;}"
-        "QPushButton:pressed {background-color: #287007;}"
-    );
-    connect(button1, &QPushButton::clicked, this, [pages](){
-        pages->setCurrentIndex(1);
-    });
-    connect(buttonBack, &QPushButton::clicked, this, [pages](){
-        pages->setCurrentIndex(0);
-    });
-    connect(speakers, &QPushButton::clicked, this, [pages](){
-        pages->setCurrentIndex(2);
-    });
-    connect(backfromspeakers, &QPushButton::clicked, this, [pages](){
-        pages->setCurrentIndex(0);
-    });
-    connect(buttonopen, &QPushButton::clicked, this, [this, labelFile, player, buttonplay] () {
+     connect(buttonopen, &QPushButton::clicked, this, [this, labelFile, player, buttonplay] () {
         QString path = QFileDialog::getOpenFileName(
             this, "Open audio file", QString(),
             "Audio files (*.mp3 *.wav *.ogg *.flac)");
@@ -109,6 +116,10 @@ MainWindow::MainWindow(QWidget *parent)
             buttonplay-> setText("Play");
             buttonplay->show();
     });
+    connect(buttonBack, &QPushButton::clicked, this, [this](){
+        pages->setCurrentIndex(0);
+    });
+
     connect(buttonplay, &QPushButton::clicked, this, [player, buttonplay](){
         if (player->playbackState() == QMediaPlayer::PlayingState) {
             player->pause();
@@ -118,13 +129,20 @@ MainWindow::MainWindow(QWidget *parent)
             buttonplay->setText("Pause");
         }
     });
-}
 
-MainWindow::~MainWindow()
-{
-    delete ui;
+    return page2;
 }
-void MainWindow::Preamps()
-{
-    ui-> stackedWidget-> setCurrentIndex(1);
+QWidget *MainWindow::createSpeakerPage()
+{   
+    
+     QWidget *speakerdatabase = new QWidget;
+    QVBoxLayout *layoutspeaker = new QVBoxLayout(speakerdatabase);
+    QPushButton *backfromspeakers = new QPushButton("back");
+    backfromspeakers->setFixedSize(150, 50);
+    layoutspeaker->addWidget(backfromspeakers, 0, Qt::AlignBottom | Qt::AlignHCenter);
+    
+     connect(backfromspeakers, &QPushButton::clicked, this, [this](){
+        pages->setCurrentIndex(0);
+    });
+    return speakerdatabase;
 }

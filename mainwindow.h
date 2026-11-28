@@ -2,6 +2,7 @@
 
 #include <QMainWindow>
 #include <QPushButton>
+#include <QStackedWidget>
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -22,4 +23,8 @@ public:
 
 private:
     Ui::MainWindow *ui;
+    QStackedWidget *pages;
+    QWidget *createMainPage();
+    QWidget *createAudioPage();
+    QWidget *createSpeakerPage();
 };

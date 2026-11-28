@@ -4,6 +4,15 @@
 #include <QPushButton>
 #include <QStackedWidget>
 
+struct Speaker
+{
+    QString name;
+    QString brand;
+    double impedance = 8;
+    double power = 0;
+    double sensitivity = 0;
+};
+
 QT_BEGIN_NAMESPACE
 namespace Ui {
     class MainWindow;
@@ -24,6 +33,7 @@ public:
 private:
     Ui::MainWindow *ui;
     QStackedWidget *pages;
+    QList<Speaker> speakerData;
     QWidget *createMainPage();
     QWidget *createAudioPage();
     QWidget *createSpeakerPage();

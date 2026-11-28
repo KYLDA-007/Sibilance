@@ -8,6 +8,10 @@
 #include <QMediaPlayer>
 #include <QAudioOutput>
 #include <QUrl>
+#include <QListWidget>
+#include <QFormLayout>
+#include <QLineEdit>
+#include <QDoubleSpinBox>
 
 
 MainWindow::MainWindow(QWidget *parent)
@@ -134,15 +138,90 @@ QWidget *MainWindow::createAudioPage()
 }
 QWidget *MainWindow::createSpeakerPage()
 {   
-    
-     QWidget *speakerdatabase = new QWidget;
+
+    QWidget *speakerdatabase = new QWidget;
+    QLabel *titlespeakers = new QLabel("Speakers database");
     QVBoxLayout *layoutspeaker = new QVBoxLayout(speakerdatabase);
     QPushButton *backfromspeakers = new QPushButton("back");
     backfromspeakers->setFixedSize(150, 50);
+    QListWidget *speakerList = new QListWidget;
+    QPushButton *addSpeaker = new QPushButton("add");
+    addSpeaker->setFixedSize(150, 50);
+    QLineEdit *nameEdit = new QLineEdit;
+    QLineEdit *brandEdit = new QLineEdit;
+    QDoubleSpinBox *impedanceEdit = new QDoubleSpinBox;
+    impedanceEdit->setRange(0, 100);
+    impedanceEdit->setSuffix(" Ω");
+    QDoubleSpinBox *powerEdit = new QDoubleSpinBox;
+    powerEdit->setRange(0, 10000);
+    powerEdit->setSuffix(" W");
+    QDoubleSpinBox *sensitivityEdit = new QDoubleSpinBox;
+    sensitivityEdit->setRange(0, 150);
+    sensitivityEdit->setSuffix(" dB");
+    QFormLayout *form = new QFormLayout;
+    form->addRow("Name:", nameEdit);
+    form->addRow("Brand:", brandEdit);
+    form->addRow("Impedance:", impedanceEdit);
+    form->addRow("Power:", powerEdit);
+    form->addRow("Sensitivity:", sensitivityEdit);
+     QPushButton *saveSpeaker = new QPushButton("Save");
+    form->addRow(saveSpeaker);
+    QHBoxLayout *row = new QHBoxLayout;
+    row->addWidget(speakerList);
+    row->addLayout(form);
+    layoutspeaker->addWidget(titlespeakers, 0, Qt::AlignHCenter | Qt::AlignTop);
+    layoutspeaker->addLayout(row);
+    layoutspeaker->addWidget(addSpeaker, 0, Qt::AlignHCenter);
     layoutspeaker->addWidget(backfromspeakers, 0, Qt::AlignBottom | Qt::AlignHCenter);
+    QFont font4 = titlespeakers->font();
+    font4.setPointSize(60);
+    titlespeakers->setFont(font4);
+  
+
     
      connect(backfromspeakers, &QPushButton::clicked, this, [this](){
-        pages->setCurrentIndex(0);
+        pages->setCurrentIndex(0);    
+    });  
+    connect(addSpeaker, &QPushButton::clicked, this,
+        [this, speakerList, nameEdit, brandEdit, impedanceEdit, powerEdit, sensitivityEdit](){
+        Speaker s;
+        s.name = nameEdit->text().trimmed();
+        if (s.name.isEmpty()) {
+            s.name = "New speaker";
+        }
+        s.brand = brandEdit->text();
+        s.impedance = impedanceEdit->value();
+        s.power = powerEdit->value();
+        s.sensitivity = sensitivityEdit->value();
+        speakerData.append(s);
+        speakerList->addItem(s.name);
+        speakerList->setCurrentRow(speakerList->count() - 1);
     });
-    return speakerdatabase;
-}
+    connect(speakerList, &QListWidget::currentRowChanged, this,
+        [this, nameEdit, brandEdit, impedanceEdit, powerEdit, sensitivityEdit](int row){
+            if (row < 0) {
+                return;
+            }
+            const Speaker &s = speakerData[row];
+            nameEdit->setText(s.name);
+            brandEdit->setText(s.brand);
+            impedanceEdit->setValue(s.impedance);
+            powerEdit->setValue(s.power);
+            sensitivityEdit->setValue(s.sensitivity);
+        });
+                    connect(saveSpeaker, &QPushButton::clicked, this,
+                [this, speakerList, nameEdit, brandEdit, impedanceEdit, powerEdit, sensitivityEdit](){
+                    int row = speakerList->currentRow();
+                    if (row < 0) {
+                        return;
+                    }
+                    Speaker &s = speakerData[row];
+                    s.name = nameEdit->text();
+                    s.brand = brandEdit->text();
+                    s.impedance = impedanceEdit->value();
+                    s.power = powerEdit->value();
+                    s.sensitivity = sensitivityEdit->value();
+                    speakerList->item(row)->setText(s.name);
+                });
+    return speakerdatabase;  
+}  

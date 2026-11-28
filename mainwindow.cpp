@@ -15,11 +15,11 @@ MainWindow::MainWindow(QWidget *parent)
 {
     ui->setupUi(this);
 
-    QLabel *label1 = new QLabel ("Sibilance");
+    QLabel *label1 = new QLabel ("Sibilance");                  
     label1->setAlignment(Qt::AlignTop | Qt::AlignHCenter);
     QFont font = label1->font();
     font.setPointSize(70);
-    label1->setFont(font);
+    label1->setFont(font);                                         
     QPushButton *button1 = new QPushButton("Audio");
     button1->setFixedSize(150, 50);
     QWidget *central = new QWidget;
@@ -38,12 +38,18 @@ MainWindow::MainWindow(QWidget *parent)
     QLabel *labelFile = new QLabel("No file");
     QPushButton *buttonplay = new QPushButton("Play");
     buttonplay->hide();
+    QLabel *label3 = new QLabel("Choose your audio from devise.");
+    QFont font3 = label3->font();
+    font3.setPointSize(25);
+    label3->setFont(font3);
+    label3->setAlignment(Qt::AlignCenter);
     QMediaPlayer *player = new QMediaPlayer(this);
     QAudioOutput *audioOutput = new QAudioOutput(this);
     player->setAudioOutput(audioOutput);
     audioOutput->setVolume(0.5);
     buttonBack->setFixedSize(150, 50);
     layout2->addWidget(label2);
+    layout2->addWidget(label3);
     layout2->addWidget(buttonopen, 0, Qt::AlignCenter);
     buttonopen->setFixedSize(200, 75);
     layout2->addWidget(labelFile);
@@ -54,6 +60,21 @@ MainWindow::MainWindow(QWidget *parent)
     pages->addWidget(central);
     pages->addWidget(page2);
     setCentralWidget(pages);
+    setStyleSheet (
+        "QWidget {"
+        " background-color: #1e1e1e;"
+        " color: #e0e0e0;"
+        "}"
+        "QPushButton {"
+        " border-radius: 12px;"
+        " border: 1px solid #5a5a8a;"
+        " padding: 12px;"
+        " font-size: 25px;"
+        "}"
+
+        "QPushButton:hover {background-color: #60c242;}"
+        "QPushButton:pressed {background-color: #287007;}"
+    );
     connect(button1, &QPushButton::clicked, this, [pages](){
         pages->setCurrentIndex(1);
     });

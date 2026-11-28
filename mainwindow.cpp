@@ -23,9 +23,17 @@ MainWindow::MainWindow(QWidget *parent)
     QPushButton *button1 = new QPushButton("Audio");
     button1->setFixedSize(150, 50);
     QWidget *central = new QWidget;
+    QWidget *speakerdatabase = new QWidget;
     QVBoxLayout *layout = new QVBoxLayout(central);
+    QVBoxLayout *layoutspeaker = new QVBoxLayout(speakerdatabase);
+    QPushButton *speakers = new QPushButton("Speaker database");
+    QPushButton *backfromspeakers = new QPushButton("back");
+    backfromspeakers->setFixedSize(150, 50);
+    layoutspeaker->addWidget(backfromspeakers, 0, Qt::AlignBottom | Qt::AlignHCenter);
+    layoutspeaker->addWidget(speakers);
     layout->addWidget(label1);
     layout->addWidget(button1, 0, Qt::AlignBottom | Qt::AlignHCenter);
+    layout->addWidget(speakers);
     QWidget *page2 = new QWidget;
     QLabel *label2 = new QLabel("Audio");
     label2->setAlignment(Qt::AlignTop | Qt::AlignHCenter);
@@ -59,6 +67,7 @@ MainWindow::MainWindow(QWidget *parent)
     QStackedWidget *pages = new QStackedWidget;
     pages->addWidget(central);
     pages->addWidget(page2);
+    pages->addWidget(speakerdatabase);
     setCentralWidget(pages);
     setStyleSheet (
         "QWidget {"
@@ -79,6 +88,12 @@ MainWindow::MainWindow(QWidget *parent)
         pages->setCurrentIndex(1);
     });
     connect(buttonBack, &QPushButton::clicked, this, [pages](){
+        pages->setCurrentIndex(0);
+    });
+    connect(speakers, &QPushButton::clicked, this, [pages](){
+        pages->setCurrentIndex(2);
+    });
+    connect(backfromspeakers, &QPushButton::clicked, this, [pages](){
         pages->setCurrentIndex(0);
     });
     connect(buttonopen, &QPushButton::clicked, this, [this, labelFile, player, buttonplay] () {

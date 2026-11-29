@@ -12,6 +12,7 @@
 #include <QFormLayout>
 #include <QLineEdit>
 #include <QDoubleSpinBox>
+#include <QMessageBox>
 
 
 MainWindow::MainWindow(QWidget *parent)
@@ -235,6 +236,7 @@ QWidget *MainWindow::createBoxPage()
 {
     QWidget *boxPage = new QWidget;
     QLabel *boxcalc = new QLabel("Box calculator");
+    QPushButton *helpBox = new QPushButton("Help");
     QPushButton *backfrombox = new QPushButton("back");
     QFont boxfont = boxcalc->font();
     boxfont.setPointSize(40);
@@ -257,17 +259,55 @@ QWidget *MainWindow::createBoxPage()
     qtcEdit->setDecimals(3);
     qtcEdit->setSingleStep(0.01);
     qtcEdit->setValue(0.707);
-    QLabel *resultLabel = new QLabel("Enter speker parameters");
+    QLabel *resultLabel = new QLabel;
     QFormLayout *boxForm = new QFormLayout;
     boxForm->addRow("Fs:", fsEdit);
     boxForm->addRow("Qts:", qtsEdit);
     boxForm->addRow("Vas:", vasEdit);
     boxForm->addRow("Target Qtc:", qtcEdit);
     boxForm->addRow("Result:", resultLabel);
+    boxlayout->addWidget(helpBox);
     boxlayout->addLayout(boxForm);
     boxlayout->addWidget(backfrombox);
     connect(backfrombox, &QPushButton::clicked, this, [this](){
         pages->setCurrentIndex(0);
     });
+    auto calculate = [fsEdit, qtsEdit, vasEdit, qtcEdit, resultLabel]() {
+        double fs = fsEdit->value();
+        double qts = qtsEdit->value();
+        double vas = vasEdit->value();
+        double qtc = qtcEdit->value();
+
+        if (qtc <= qts) {
+            resultLabel->setText("Qtc must be bigger than Qts");
+            return;
+        }
+        double ratio = qtc / qts;
+        double vb = vas / (ratio * ratio - 1);
+        double fc = fs * ratio;
+
+        resultLabel->setText(QString("Volume: %1 l, Fc: %2 Hz")
+        .arg(vb, 0, 'f', 1)
+        .arg(fc, 0, 'f', 1));
+    };
+    connect(fsEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+    connect(qtsEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+    connect(vasEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+    connect(qtcEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+    connect(helpBox, &QPushButton::clicked, this, [this](){
+        QMessageBox::information(this, "Box calculator help",
+        "Closed box calculator\n\n"
+        "Fs - responce frequency of the speaker in free air (Hz).\n"
+        "Qts - total Q factor, how damped the resonance is.\n"
+        "You can find Fs, Qts and Vas in the speaker datasheet.\n\n"
+        "Target Qtc - Q you want in the box:\n"
+        " 0.5 = tight dry bass, big box\n"
+        " 1.0+ = punchy bass with a peak, small box\n\n"
+        "Volume - internal box volume you need.\n"
+        "Fc - resonance of the speaker in the box.\n\n"
+        "Qtc must be bigger than Qts.");
+    });
+    calculate();
     return boxPage;
+
 }

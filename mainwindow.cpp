@@ -13,6 +13,7 @@
 #include <QLineEdit>
 #include <QDoubleSpinBox>
 #include <QMessageBox>
+#include <cmath>
 
 
 MainWindow::MainWindow(QWidget *parent)
@@ -259,20 +260,27 @@ QWidget *MainWindow::createBoxPage()
     qtcEdit->setDecimals(3);
     qtcEdit->setSingleStep(0.01);
     qtcEdit->setValue(0.707);
+    QDoubleSpinBox *wallEdit = new QDoubleSpinBox;
+    wallEdit->setRange(3, 50);
+    wallEdit->setSuffix(" mm");
+    wallEdit->setValue(18);
     QLabel *resultLabel = new QLabel;
+    QLabel *sizeLabel = new QLabel;
     QFormLayout *boxForm = new QFormLayout;
     boxForm->addRow("Fs:", fsEdit);
     boxForm->addRow("Qts:", qtsEdit);
     boxForm->addRow("Vas:", vasEdit);
     boxForm->addRow("Target Qtc:", qtcEdit);
+    boxForm->addRow("Wall thickness:", wallEdit);
     boxForm->addRow("Result:", resultLabel);
+    boxForm->addRow("Box size (W x H x D):", sizeLabel);
     boxlayout->addWidget(helpBox);
     boxlayout->addLayout(boxForm);
     boxlayout->addWidget(backfrombox);
     connect(backfrombox, &QPushButton::clicked, this, [this](){
         pages->setCurrentIndex(0);
     });
-    auto calculate = [fsEdit, qtsEdit, vasEdit, qtcEdit, resultLabel]() {
+    auto calculate = [fsEdit, qtsEdit, vasEdit, qtcEdit, wallEdit, resultLabel, sizeLabel]() {
         double fs = fsEdit->value();
         double qts = qtsEdit->value();
         double vas = vasEdit->value();
@@ -280,6 +288,7 @@ QWidget *MainWindow::createBoxPage()
 
         if (qtc <= qts) {
             resultLabel->setText("Qtc must be bigger than Qts");
+            sizeLabel->clear();
             return;
         }
         double ratio = qtc / qts;
@@ -289,11 +298,21 @@ QWidget *MainWindow::createBoxPage()
         resultLabel->setText(QString("Volume: %1 l, Fc: %2 Hz")
         .arg(vb, 0, 'f', 1)
         .arg(fc, 0, 'f', 1));
+        double v = vb * 1000000;
+        double w = std::cbrt(v / (0.618 * 1.618));
+        double h = w * 1.618;
+        double d = w * 0.618;
+        double t = wallEdit->value();
+
+        sizeLabel->setText(QString("Inside: %1 x %2 x %3 mm\nOutside: %4 x %5 x %6 mm")
+            .arg(w, 0, 'f', 0).arg(h, 0, 'f', 0).arg(d, 0, 'f', 0)
+            .arg(w + 2 * t, 0, 'f', 0).arg(h + 2 * t, 0, 'f', 0).arg(d + 2 * t, 0, 'f', 0));
     };
     connect(fsEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     connect(qtsEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     connect(vasEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     connect(qtcEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+    connect(wallEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     connect(helpBox, &QPushButton::clicked, this, [this](){
         QMessageBox::information(this, "Box calculator help",
         "Closed box calculator\n\n"

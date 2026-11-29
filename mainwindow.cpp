@@ -235,7 +235,39 @@ QWidget *MainWindow::createBoxPage()
 {
     QWidget *boxPage = new QWidget;
     QLabel *boxcalc = new QLabel("Box calculator");
+    QPushButton *backfrombox = new QPushButton("back");
+    QFont boxfont = boxcalc->font();
+    boxfont.setPointSize(40);
+    boxcalc->setFont(boxfont);
+    boxcalc->setAlignment(Qt::AlignHCenter | Qt::AlignTop);
     QVBoxLayout *boxlayout = new QVBoxLayout(boxPage);
     boxlayout->addWidget(boxcalc);
+    QDoubleSpinBox *fsEdit = new QDoubleSpinBox;
+    fsEdit->setRange(1, 500);
+    fsEdit->setSuffix(" Hz");
+    QDoubleSpinBox *qtsEdit = new QDoubleSpinBox;
+    qtsEdit->setRange(0.01, 1000);
+    qtsEdit->setDecimals(3);
+    qtsEdit->setSingleStep(0.01);
+    QDoubleSpinBox *vasEdit = new QDoubleSpinBox;
+    vasEdit->setRange(0.1, 1000);
+    vasEdit->setSuffix(" l");
+    QDoubleSpinBox *qtcEdit = new QDoubleSpinBox;
+    qtcEdit->setRange(0.5, 1.5);
+    qtcEdit->setDecimals(3);
+    qtcEdit->setSingleStep(0.01);
+    qtcEdit->setValue(0.707);
+    QLabel *resultLabel = new QLabel("Enter speker parameters");
+    QFormLayout *boxForm = new QFormLayout;
+    boxForm->addRow("Fs:", fsEdit);
+    boxForm->addRow("Qts:", qtsEdit);
+    boxForm->addRow("Vas:", vasEdit);
+    boxForm->addRow("Target Qtc:", qtcEdit);
+    boxForm->addRow("Result:", resultLabel);
+    boxlayout->addLayout(boxForm);
+    boxlayout->addWidget(backfrombox);
+    connect(backfrombox, &QPushButton::clicked, this, [this](){
+        pages->setCurrentIndex(0);
+    });
     return boxPage;
 }

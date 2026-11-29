@@ -6,7 +6,7 @@ This is my first C++ project. I'm learning Qt and C++ while building it.
  
 ## Usage
  
-![Sibilance screenshot](images/sibilance.png)
+![Sibilance screenshot](screenshots/devlog3.1.png, screenshots/devlog3.png, screenshots/devlog3.3.png, screenshots/devlog3.4.png)
  
 The main page has tiles for each section. Click a tile to open it and use **back** to return.
  

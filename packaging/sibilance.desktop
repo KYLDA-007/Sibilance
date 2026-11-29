@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Sibilance
+Comment=DIY audio helper: speakers, speaker boxes and an audio player
+Exec=Sibilance
+Icon=sibilance
+Categories=AudioVideo;Audio;
+Terminal=false

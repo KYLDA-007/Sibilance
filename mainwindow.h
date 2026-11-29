@@ -11,6 +11,9 @@ struct Speaker
     double impedance = 8;
     double power = 0;
     double sensitivity = 0;
+    double fs = 0;
+    double qts = 0;
+    double vas = 0;
 };
 
 QT_BEGIN_NAMESPACE

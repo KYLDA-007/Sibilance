@@ -15,6 +15,7 @@
 #include <QMessageBox>
 #include <cmath>
 #include <QGridLayout>
+#include <QComboBox>
 
 
 MainWindow::MainWindow(QWidget *parent)
@@ -177,12 +178,25 @@ QWidget *MainWindow::createSpeakerPage()
     QDoubleSpinBox *sensitivityEdit = new QDoubleSpinBox;
     sensitivityEdit->setRange(0, 150);
     sensitivityEdit->setSuffix(" dB");
+    QDoubleSpinBox *fsEdit = new QDoubleSpinBox;
+    fsEdit->setRange(0, 500);
+    fsEdit->setSuffix(" Hz");
+    QDoubleSpinBox *qtsEdit = new QDoubleSpinBox;
+    qtsEdit->setRange(0, 2);
+    qtsEdit->setDecimals(3);
+    qtsEdit->setSingleStep(0.01);
+    QDoubleSpinBox *vasEdit = new QDoubleSpinBox;
+    vasEdit->setRange(0, 1000);
+    vasEdit->setSuffix(" l");
     QFormLayout *form = new QFormLayout;
     form->addRow("Name:", nameEdit);
     form->addRow("Brand:", brandEdit);
     form->addRow("Impedance:", impedanceEdit);
     form->addRow("Power:", powerEdit);
     form->addRow("Sensitivity:", sensitivityEdit);
+    form->addRow("Fs:", fsEdit);
+    form->addRow("Qts:", qtsEdit);
+    form->addRow("Vas:", vasEdit);
      QPushButton *saveSpeaker = new QPushButton("Save");
     form->addRow(saveSpeaker);
     QHBoxLayout *row = new QHBoxLayout;
@@ -202,7 +216,7 @@ QWidget *MainWindow::createSpeakerPage()
         pages->setCurrentIndex(0);    
     });  
     connect(addSpeaker, &QPushButton::clicked, this,
-        [this, speakerList, nameEdit, brandEdit, impedanceEdit, powerEdit, sensitivityEdit](){
+        [=](){
         Speaker s;
         s.name = nameEdit->text().trimmed();
         if (s.name.isEmpty()) {
@@ -212,12 +226,15 @@ QWidget *MainWindow::createSpeakerPage()
         s.impedance = impedanceEdit->value();
         s.power = powerEdit->value();
         s.sensitivity = sensitivityEdit->value();
+        s.fs = fsEdit->value();
+        s.qts = qtsEdit->value();
+        s.vas = vasEdit->value();
         speakerData.append(s);
         speakerList->addItem(s.name);
         speakerList->setCurrentRow(speakerList->count() - 1);
     });
     connect(speakerList, &QListWidget::currentRowChanged, this,
-        [this, nameEdit, brandEdit, impedanceEdit, powerEdit, sensitivityEdit](int row){
+        [=](int row){
             if (row < 0) {
                 return;
             }
@@ -227,9 +244,12 @@ QWidget *MainWindow::createSpeakerPage()
             impedanceEdit->setValue(s.impedance);
             powerEdit->setValue(s.power);
             sensitivityEdit->setValue(s.sensitivity);
+            fsEdit->setValue(s.fs);
+            qtsEdit->setValue(s.qts);
+            vasEdit->setValue(s.vas);
         });
                     connect(saveSpeaker, &QPushButton::clicked, this,
-                [this, speakerList, nameEdit, brandEdit, impedanceEdit, powerEdit, sensitivityEdit](){
+                [=](){
                     int row = speakerList->currentRow();
                     if (row < 0) {
                         return;
@@ -240,6 +260,9 @@ QWidget *MainWindow::createSpeakerPage()
                     s.impedance = impedanceEdit->value();
                     s.power = powerEdit->value();
                     s.sensitivity = sensitivityEdit->value();
+                    s.fs = fsEdit->value();
+                    s.qts = qtsEdit->value();
+                    s.vas = vasEdit->value();
                     speakerList->item(row)->setText(s.name);
                 });
     return speakerdatabase;  
@@ -277,7 +300,9 @@ QWidget *MainWindow::createBoxPage()
     wallEdit->setValue(18);
     QLabel *resultLabel = new QLabel;
     QLabel *sizeLabel = new QLabel;
+    QComboBox *speakerCombo = new QComboBox;
     QFormLayout *boxForm = new QFormLayout;
+    boxForm->addRow("Speaker:", speakerCombo);
     boxForm->addRow("Fs:", fsEdit);
     boxForm->addRow("Qts:", qtsEdit);
     boxForm->addRow("Vas:", vasEdit);
@@ -336,6 +361,25 @@ QWidget *MainWindow::createBoxPage()
         "Volume - internal box volume you need.\n"
         "Fc - resonance of the speaker in the box.\n\n"
         "Qtc must be bigger than Qts.");
+    });
+    connect(pages, &QStackedWidget::currentChanged, this, [=](int index){
+        if (pages->widget(index) != boxPage) {
+            return;
+        }
+        speakerCombo->clear();
+        speakerCombo->addItem("--custom--");
+        for (const Speaker &s : speakerData) {
+            speakerCombo->addItem(s.name);
+        }
+    });
+    connect(speakerCombo, &QComboBox::currentIndexChanged, this, [=](int index){
+        if (index <= 0){
+            return;
+        }
+        const Speaker &s = speakerData[index - 1];
+        fsEdit->setValue(s.fs);
+        qtsEdit->setValue(s.qts);
+        vasEdit->setValue(s.vas);
     });
     calculate();
     return boxPage;

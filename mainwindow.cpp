@@ -14,6 +14,7 @@
 #include <QDoubleSpinBox>
 #include <QMessageBox>
 #include <cmath>
+#include <QGridLayout>
 
 
 MainWindow::MainWindow(QWidget *parent)
@@ -39,7 +40,7 @@ MainWindow::MainWindow(QWidget *parent)
         " padding: 12px;"
         " font-size: 25px;"
         "}"
-
+        "#tile {font-size: 22px; border-radius: 20px; }"
         "QPushButton:hover {background-color: #60c242;}"
         "QPushButton:pressed {background-color: #287007;}"
     );
@@ -61,15 +62,25 @@ QWidget *MainWindow::createMainPage()
     font.setPointSize(70);
     label1->setFont(font);                                         
     QPushButton *button1 = new QPushButton("Audio");
-    button1->setFixedSize(150, 50);
     QWidget *central = new QWidget;
     QVBoxLayout *layout = new QVBoxLayout(central);
-    QPushButton *speakers = new QPushButton("Speaker database");
-    QPushButton *box = new QPushButton("boxPage");
+    QPushButton *speakers = new QPushButton("Speaker\ndatabase");
+    QPushButton *box = new QPushButton("Box\ncalculator");
+    button1->setFixedSize(220, 160);
+    speakers->setFixedSize(220, 160);
+    box->setFixedSize(220, 160);
+    button1->setObjectName("tile");
+    speakers->setObjectName("tile");
+    box->setObjectName("tile");
+    QGridLayout *grid = new QGridLayout;
+    grid->setSpacing(20);
+    grid->addWidget(button1, 0, 0);
+    grid->addWidget(speakers, 0, 1);
+    grid->addWidget(box, 0, 2);
     layout->addWidget(label1);
-    layout->addWidget(button1, 0, Qt::AlignBottom | Qt::AlignHCenter);
-    layout->addWidget(speakers);
-    layout->addWidget(box);
+    layout->addLayout(grid);
+    layout->setAlignment(grid, Qt::AlignHCenter);
+    layout->addStretch();
     connect(button1, &QPushButton::clicked, this, [this](){
         pages->setCurrentIndex(1);
     });

@@ -37,4 +37,5 @@ private:
     QWidget *createMainPage();
     QWidget *createAudioPage();
     QWidget *createSpeakerPage();
+    QWidget *createBoxPage();
 };

@@ -24,6 +24,7 @@ MainWindow::MainWindow(QWidget *parent)
     pages->addWidget(createMainPage());
     pages->addWidget(createAudioPage());
     pages->addWidget(createSpeakerPage());
+    pages->addWidget(createBoxPage());
     setCentralWidget(pages);
     setStyleSheet (
         "QWidget {"
@@ -62,15 +63,20 @@ QWidget *MainWindow::createMainPage()
     QWidget *central = new QWidget;
     QVBoxLayout *layout = new QVBoxLayout(central);
     QPushButton *speakers = new QPushButton("Speaker database");
+    QPushButton *box = new QPushButton("boxPage");
     layout->addWidget(label1);
     layout->addWidget(button1, 0, Qt::AlignBottom | Qt::AlignHCenter);
     layout->addWidget(speakers);
+    layout->addWidget(box);
     connect(button1, &QPushButton::clicked, this, [this](){
         pages->setCurrentIndex(1);
     });
 
     connect(speakers, &QPushButton::clicked, this, [this](){
         pages->setCurrentIndex(2);
+    });
+      connect(box, &QPushButton::clicked, this, [this]() {
+        pages->setCurrentIndex(3);
     });
 
     return central;
@@ -225,3 +231,11 @@ QWidget *MainWindow::createSpeakerPage()
                 });
     return speakerdatabase;  
 }  
+QWidget *MainWindow::createBoxPage()
+{
+    QWidget *boxPage = new QWidget;
+    QLabel *boxcalc = new QLabel("Box calculator");
+    QVBoxLayout *boxlayout = new QVBoxLayout(boxPage);
+    boxlayout->addWidget(boxcalc);
+    return boxPage;
+}

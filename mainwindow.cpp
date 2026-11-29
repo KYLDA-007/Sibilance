@@ -167,6 +167,8 @@ QWidget *MainWindow::createSpeakerPage()
     QListWidget *speakerList = new QListWidget;
     QPushButton *addSpeaker = new QPushButton("add");
     addSpeaker->setFixedSize(150, 50);
+    QPushButton *deleteSpeaker = new QPushButton("delete");
+    deleteSpeaker->setFixedSize(150, 50);
     QLineEdit *nameEdit = new QLineEdit;
     QLineEdit *brandEdit = new QLineEdit;
     QDoubleSpinBox *impedanceEdit = new QDoubleSpinBox;
@@ -202,7 +204,11 @@ QWidget *MainWindow::createSpeakerPage()
     QHBoxLayout *row = new QHBoxLayout;
     row->addWidget(speakerList);
     row->addLayout(form);
-    layoutspeaker->addWidget(titlespeakers, 0, Qt::AlignHCenter | Qt::AlignTop);
+    QHBoxLayout *buttonsRow = new QHBoxLayout;
+    buttonsRow->addWidget(addSpeaker);
+    buttonsRow->addWidget(deleteSpeaker);
+    layoutspeaker->addLayout(buttonsRow);
+    layoutspeaker->setAlignment(buttonsRow, Qt::AlignHCenter);
     layoutspeaker->addLayout(row);
     layoutspeaker->addWidget(addSpeaker, 0, Qt::AlignHCenter);
     layoutspeaker->addWidget(backfromspeakers, 0, Qt::AlignBottom | Qt::AlignHCenter);
@@ -265,6 +271,21 @@ QWidget *MainWindow::createSpeakerPage()
                     s.vas = vasEdit->value();
                     speakerList->item(row)->setText(s.name);
                 });
+                connect(deleteSpeaker, &QPushButton::clicked, this, [=](){
+        int row = speakerList->currentRow();
+        if (row < 0) {
+            return;
+        }
+        QMessageBox::StandardButton answer = QMessageBox::question(
+            this, "Delete speaker",
+            "Really delete \"" + speakerData[row].name + "\"?");
+
+            if (answer != QMessageBox::Yes) {
+                return;
+            }
+        speakerData.removeAt(row);
+        delete speakerList->takeItem(row);
+    });
     return speakerdatabase;  
 }  
 QWidget *MainWindow::createBoxPage()

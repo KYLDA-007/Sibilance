@@ -16,6 +16,12 @@
 #include <cmath>
 #include <QGridLayout>
 #include <QComboBox>
+#include <QFile>
+#include <QDir>
+#include <QStandardPaths>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QJsonDocument>
 
 
 MainWindow::MainWindow(QWidget *parent)
@@ -23,6 +29,7 @@ MainWindow::MainWindow(QWidget *parent)
     , ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
+    loadSpeakers();
    
     pages = new QStackedWidget;
     pages->addWidget(createMainPage());
@@ -165,6 +172,9 @@ QWidget *MainWindow::createSpeakerPage()
     QPushButton *backfromspeakers = new QPushButton("back");
     backfromspeakers->setFixedSize(150, 50);
     QListWidget *speakerList = new QListWidget;
+    for (const Speaker &s : speakerData) {
+        speakerList->addItem(s.name);
+    }
     QPushButton *addSpeaker = new QPushButton("add");
     addSpeaker->setFixedSize(150, 50);
     QPushButton *deleteSpeaker = new QPushButton("delete");
@@ -211,6 +221,8 @@ QWidget *MainWindow::createSpeakerPage()
     layoutspeaker->setAlignment(buttonsRow, Qt::AlignHCenter);
     layoutspeaker->addLayout(row);
     layoutspeaker->addWidget(addSpeaker, 0, Qt::AlignHCenter);
+    titlespeakers->setAlignment(Qt::AlignCenter);
+    layoutspeaker->insertWidget(0, titlespeakers);
     layoutspeaker->addWidget(backfromspeakers, 0, Qt::AlignBottom | Qt::AlignHCenter);
     QFont font4 = titlespeakers->font();
     font4.setPointSize(60);
@@ -238,6 +250,7 @@ QWidget *MainWindow::createSpeakerPage()
         speakerData.append(s);
         speakerList->addItem(s.name);
         speakerList->setCurrentRow(speakerList->count() - 1);
+        saveSpeakers();
     });
     connect(speakerList, &QListWidget::currentRowChanged, this,
         [=](int row){
@@ -270,7 +283,9 @@ QWidget *MainWindow::createSpeakerPage()
                     s.qts = qtsEdit->value();
                     s.vas = vasEdit->value();
                     speakerList->item(row)->setText(s.name);
+                    saveSpeakers();
                 });
+
                 connect(deleteSpeaker, &QPushButton::clicked, this, [=](){
         int row = speakerList->currentRow();
         if (row < 0) {
@@ -283,8 +298,9 @@ QWidget *MainWindow::createSpeakerPage()
             if (answer != QMessageBox::Yes) {
                 return;
             }
-        speakerData.removeAt(row);
+            speakerData.removeAt(row);
         delete speakerList->takeItem(row);
+        saveSpeakers();
     });
     return speakerdatabase;  
 }  
@@ -404,5 +420,59 @@ QWidget *MainWindow::createBoxPage()
     });
     calculate();
     return boxPage;
+
+}
+QString MainWindow::speakersFilePath() const
+{
+    QString dir = 
+    QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+        QDir().mkpath(dir);
+        return dir + "/speakers.json";
+}
+void MainWindow::saveSpeakers()
+{
+    QJsonArray array;
+
+    for (const Speaker &s : speakerData) {
+        QJsonObject obj;
+        obj["name"] = s.name;
+        obj["brand"] = s.brand;
+        obj["impedance"] = s.impedance;
+        obj["power"] = s.power;
+        obj["sensitivity"] = s.sensitivity;
+        obj["fs"] = s.fs;
+        obj["qts"] = s.qts;
+        obj["vas"] = s.vas;
+        array.append(obj);
+    }
+    QFile file(speakersFilePath());
+    if (!file.open(QIODevice::WriteOnly)) {
+    QMessageBox::warning(this, "Save failed", "Could not save speakers to:\n" + file.fileName());
+        return;
+    }
+    file.write(QJsonDocument(array).toJson());
+}
+void MainWindow::loadSpeakers()
+{
+    QFile file(speakersFilePath());
+    if (!file.open(QIODevice::ReadOnly)) {
+        return;
+    }
+    QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
+    const QJsonArray array = doc.array();
+
+    for (const QJsonValue &value : array) {
+        const QJsonObject obj = value.toObject();
+        Speaker s;
+        s.name = obj["name"].toString();
+        s.brand = obj["brand"].toString();
+        s.impedance = obj["impedance"].toDouble();
+        s.power = obj["power"].toDouble();
+        s.sensitivity = obj["sensitivity"].toDouble();
+        s.fs = obj["fs"].toDouble();
+        s.qts = obj["qts"].toDouble();
+        s.vas = obj["vas"].toDouble();
+        speakerData.append(s);
+    }
 
 }

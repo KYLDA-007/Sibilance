@@ -41,4 +41,7 @@ private:
     QWidget *createAudioPage();
     QWidget *createSpeakerPage();
     QWidget *createBoxPage();
+    QString speakersFilePath() const;
+    void saveSpeakers();
+    void loadSpeakers();
 };

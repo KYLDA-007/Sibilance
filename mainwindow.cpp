@@ -12,6 +12,7 @@
 #include <QFormLayout>
 #include <QLineEdit>
 #include <QDoubleSpinBox>
+#include <QSpinBox>
 #include <QMessageBox>
 #include <cmath>
 #include <QGridLayout>
@@ -36,6 +37,7 @@ MainWindow::MainWindow(QWidget *parent)
     pages->addWidget(createAudioPage());
     pages->addWidget(createSpeakerPage());
     pages->addWidget(createBoxPage());
+    pages->addWidget(createVentedPage());
     setCentralWidget(pages);
     setStyleSheet (
         "QWidget {"
@@ -80,11 +82,15 @@ QWidget *MainWindow::createMainPage()
     button1->setObjectName("tile");
     speakers->setObjectName("tile");
     box->setObjectName("tile");
+    QPushButton *vented = new QPushButton("Bass\nreflex");
+    vented->setFixedSize(220, 160);
+    vented->setObjectName("tile");
     QGridLayout *grid = new QGridLayout;
     grid->setSpacing(20);
     grid->addWidget(button1, 0, 0);
     grid->addWidget(speakers, 0, 1);
     grid->addWidget(box, 0, 2);
+    grid->addWidget(vented, 0, 3);
     layout->addWidget(label1);
     layout->addLayout(grid);
     layout->setAlignment(grid, Qt::AlignHCenter);
@@ -98,6 +104,9 @@ QWidget *MainWindow::createMainPage()
     });
       connect(box, &QPushButton::clicked, this, [this]() {
         pages->setCurrentIndex(3);
+    });
+    connect(vented, &QPushButton::clicked, this, [this](){
+        pages->setCurrentIndex(4);
     });
 
     return central;
@@ -116,7 +125,7 @@ QWidget *MainWindow::createAudioPage()
     QLabel *labelFile = new QLabel("No file");
     QPushButton *buttonplay = new QPushButton("Play");
     buttonplay->hide();
-    QLabel *label3 = new QLabel("Choose your audio from devise.");
+    QLabel *label3 = new QLabel("Choose your audio from device.");
     QFont font3 = label3->font();
     font3.setPointSize(25);
     label3->setFont(font3);
@@ -220,7 +229,6 @@ QWidget *MainWindow::createSpeakerPage()
     layoutspeaker->addLayout(buttonsRow);
     layoutspeaker->setAlignment(buttonsRow, Qt::AlignHCenter);
     layoutspeaker->addLayout(row);
-    layoutspeaker->addWidget(addSpeaker, 0, Qt::AlignHCenter);
     titlespeakers->setAlignment(Qt::AlignCenter);
     layoutspeaker->insertWidget(0, titlespeakers);
     layoutspeaker->addWidget(backfromspeakers, 0, Qt::AlignBottom | Qt::AlignHCenter);
@@ -389,7 +397,7 @@ QWidget *MainWindow::createBoxPage()
     connect(helpBox, &QPushButton::clicked, this, [this](){
         QMessageBox::information(this, "Box calculator help",
         "Closed box calculator\n\n"
-        "Fs - responce frequency of the speaker in free air (Hz).\n"
+        "Fs - response frequency of the speaker in free air (Hz).\n"
         "Qts - total Q factor, how damped the resonance is.\n"
         "You can find Fs, Qts and Vas in the speaker datasheet.\n\n"
         "Target Qtc - Q you want in the box:\n"
@@ -421,6 +429,75 @@ QWidget *MainWindow::createBoxPage()
     calculate();
     return boxPage;
 
+}
+QWidget *MainWindow::createVentedPage()
+{
+    QWidget *ventedPage = new QWidget;
+    QLabel *ventedTitle = new QLabel("Bass reflex calculator");
+    QFont ventedFont = ventedTitle->font();
+    ventedFont.setPointSize(40);
+    ventedTitle->setFont(ventedFont);
+    ventedTitle->setAlignment(Qt::AlignHCenter | Qt::AlignTop);
+    QPushButton *backFromVented = new QPushButton("back");
+    backFromVented->setFixedSize(150,50);
+    QVBoxLayout *ventedLayout = new QVBoxLayout(ventedPage);
+    ventedLayout->addWidget(ventedTitle);
+    QComboBox *speakerCombo = new QComboBox;
+    QDoubleSpinBox *fsEdit = new QDoubleSpinBox;
+    fsEdit->setRange(1, 500);
+    fsEdit->setSuffix(" Hz");
+    QDoubleSpinBox *qtsEdit = new QDoubleSpinBox;
+    qtsEdit->setRange(0.01, 2);
+    qtsEdit->setDecimals(3);
+    qtsEdit->setSingleStep(0.01);
+    QDoubleSpinBox *vasEdit = new QDoubleSpinBox;
+    vasEdit->setRange(0.1, 1000);
+    vasEdit->setSuffix(" l");
+    QDoubleSpinBox *portEdit = new QDoubleSpinBox;
+    portEdit->setRange(2, 30);
+    portEdit->setSuffix(" cm");
+    portEdit->setValue(10);
+    QSpinBox *portCountEdit = new QSpinBox;
+    portCountEdit->setRange(1, 4);
+    QDoubleSpinBox *wallEdit = new QDoubleSpinBox;
+    wallEdit->setRange(3, 50);
+    wallEdit->setSuffix(" mm");
+    wallEdit->setValue(18);
+    QFormLayout *ventForm = new QFormLayout;
+    ventForm->addRow("Speaker:", speakerCombo);
+    ventForm->addRow("Fs:", fsEdit);
+    ventForm->addRow("Qts:", qtsEdit);
+    ventForm->addRow("Vas:", vasEdit);
+    ventForm->addRow("Port diameter:", portEdit);
+    ventForm->addRow("Number of ports:", portCountEdit);
+    ventForm->addRow("Wall thickness:", wallEdit);
+    ventedLayout->addLayout(ventForm);
+    
+    ventedLayout->addStretch();
+    ventedLayout->addWidget(backFromVented, 0, Qt::AlignHCenter);
+    connect(backFromVented, &QPushButton::clicked, this, [this](){
+        pages->setCurrentIndex(0);
+    });
+    connect(pages, &QStackedWidget::currentChanged, this, [=] (int index){
+        if (pages->widget(index) != ventedPage){
+            return;
+        }
+        speakerCombo->clear();
+        speakerCombo->addItem("--custom---");
+        for (const Speaker &s : speakerData) {
+            speakerCombo->addItem(s.name);
+        }
+    });
+    connect(speakerCombo, &QComboBox::currentIndexChanged, this, [=](int index){
+        if(index <= 0) {
+            return;
+        }
+        const Speaker &s = speakerData[index - 1];
+        fsEdit->setValue(s.fs);
+        qtsEdit->setValue(s.qts);
+        vasEdit->setValue(s.vas);
+    });
+    return ventedPage;
 }
 QString MainWindow::speakersFilePath() const
 {

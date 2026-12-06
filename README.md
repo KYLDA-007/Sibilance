@@ -23,17 +23,26 @@ The main page has tiles for each section. Click a tile to open it and use **back
 - **Save** – update the selected speaker
 - **Delete** – remove the selected speaker (with confirmation)
 - **Parameters** – name, brand, impedance, power, sensitivity and Thiele-Small parameters Fs, Qts and Vas
+- **Saved automatically** – the database is stored in a file and loaded again when the app starts
 ### Box calculator (closed box)
 
 ![Box calculator](screenshots/devlog3.3.png)
 
-- **Speaker picker** – choose a speaker from the database and its Fs, Qts and Vas are filled in
-- **Box volume (Vb)** and **resonance in the box (Fc)** from a target Qtc
+- **Speaker picker** – choose a speaker from the database and its Fs, Qts and Vas are filled in. When you change a value by hand, the picker switches to *--custom--*
+- **Box volume (Vb)**, **resonance in the box (Fc)** and **F3** (how low the box plays) from a target Qtc
 - **Box dimensions** – internal and external W × H × D using the golden ratio and wall thickness
 - **Live calculation** – results update when you change any value
-- **Help** – explains all parameters
+- **ⓘ tooltips** – hover over a label to see what the parameter means
+- **Export PDF** – save the design (speaker, results and box size) as an A4 page for the workshop
 
-![Box calculator help](screenshots/devlog3.4.png)
+### Bass reflex calculator
+
+- **Speaker picker** – same as in the box calculator
+- **Box volume (Vb)**, **port tuning (Fb)** and **F3** (how low the box plays)
+- **Qts check** – speakers with Qts above 0.5 belong in a closed box and the app tells you
+- **Port length** – from the port diameter and number of ports, with a warning when the port is too short or too long for the box
+- **Box dimensions** – internal and external W × H × D
+- **ⓘ tooltips** – explain every parameter
 
 ## How to run
  
@@ -56,7 +65,7 @@ cmake --build build
 ```
  
 ## Planned
-- Save the speaker database to a file (right now it is cleared when the app closes)
-- Cutting list for the box panels and F3
-- Ported (bass reflex) box
+- Cutting list for the box panels
+- PDF export for the bass reflex box
+- Frequency response graph
 - Amplifier and level conversion pages

@@ -53,6 +53,7 @@ MainWindow::MainWindow(QWidget *parent)
         "#tile {font-size: 22px; border-radius: 20px; }"
         "QPushButton:hover {background-color: #60c242;}"
         "QPushButton:pressed {background-color: #287007;}"
+        "QToolTip {background-color: #2b2b3a; color: #e0e0e0; border: 1px solid #5a5a8a; padding: 6px; font-size: 14px;}"
     );
 }
 
@@ -487,17 +488,22 @@ QWidget *MainWindow::createVentedPage()
     portLabel->setFont(resultFont);
     QLabel *sizeLabel = new QLabel;
     sizeLabel->setFont(resultFont);
+    auto info = [](const QString &text, const QString &tip) {
+        QLabel *label = new QLabel(text + " ⓘ:");
+        label->setToolTip(tip);
+        return label;
+    };
     QFormLayout *ventForm = new QFormLayout;
-    ventForm->addRow("Speaker:", speakerCombo);
-    ventForm->addRow("Fs:", fsEdit);
-    ventForm->addRow("Qts:", qtsEdit);
-    ventForm->addRow("Vas:", vasEdit);
-    ventForm->addRow("Port diameter:", portEdit);
-    ventForm->addRow("Number of ports:", portCountEdit);
-    ventForm->addRow("Wall thickness:", wallEdit);
-    ventForm->addRow("Result:", resultLabel);
-    ventForm->addRow("Port:", portLabel);
-    ventForm->addRow("Box size (W x H x D):", sizeLabel);
+    ventForm->addRow(info("Speaker", "Pick a speaker from your database to fill in Fs, Qts and Vas.\nChoose -- custom -- to type the values yourself."), speakerCombo);
+    ventForm->addRow(info("Fs", "Resonance frequency of the speaker in free air.\nou find it in the apeaker datasheet."), fsEdit);
+    ventForm->addRow(info("Qts", "Total Q factor - how much the speaker resonance is damped.\nBass reflex works best with Qts between 0.2 and 0.5."), qtsEdit);
+    ventForm->addRow(info("Vas", "Equivalent volume - air volume as stiff as the speaker suspension.\nBigger Vas needs a bigger box."), vasEdit);
+    ventForm->addRow(info("Port diameter", "Inner diameter of the port tube.\nBigger diameter = less air noise, but a longer port."), portEdit);
+    ventForm->addRow(info("Number of ports", "More ports = more air area and less noise,\nbut every port must be longer."), portCountEdit);
+    ventForm->addRow(info("Wall thickness", "Thickness of the boards, usually 18 mm MDF.\nUsed only for the outside size."), wallEdit);
+    ventForm->addRow(info("Result", "Volume - air volume inside the box.\nFb - frequency the port is tuned to.\nF3 - where the bass drops by 3dB (how low the box plays)."), resultLabel);
+    ventForm->addRow(info("Port", "How long each port tube must be.\nIt has to fit inside the box."),portLabel);
+    ventForm->addRow(info("Box size (W x H x D)", "Gilden ratio box 0.618 : 1 : 1.618.\nInside = air space, Outside = with the walls."), sizeLabel);
     ventedLayout->addLayout(ventForm);
     
     ventedLayout->addStretch();

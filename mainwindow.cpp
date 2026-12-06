@@ -23,6 +23,8 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QJsonDocument>
+#include <QPdfWriter>
+#include <QTextDocument>
 
 static QLabel *info(const QString &text, const QString &tip) {
     QLabel *label = new QLabel(text + " ⓘ:");
@@ -373,6 +375,9 @@ QWidget *MainWindow::createBoxPage()
     resultLabel->setFont(resultFont);
     sizeLabel->setFont(resultFont);
     boxlayout->addLayout(boxForm);
+    QPushButton *pdfBox = new QPushButton("Export PDF");
+    pdfBox->setFixedSize(200, 50);
+    boxlayout->addWidget(pdfBox, 0, Qt::AlignHCenter);
     boxlayout->addStretch();
     boxlayout->addWidget(backfrombox, 0, Qt::AlignHCenter);
     connect(backfrombox, &QPushButton::clicked, this, [this](){
@@ -460,6 +465,45 @@ QWidget *MainWindow::createBoxPage()
         qtsEdit->setValue(s.qts);
         vasEdit->setValue(s.vas);
         calculate();
+    });
+    connect(pdfBox, &QPushButton::clicked, this, [=](){
+        if (sizeLabel->text().isEmpty()) {
+            QMessageBox::warning(this, "Export PDF","Nothing to export - fill in Fs, Qts and Vas first,");
+            return;
+        }
+        QString path = QFileDialog::getSaveFileName(this, "Export PDF", "closed_box.pdf", "DPF files (*.pdf)");
+        if (path.isEmpty()) {
+            return;
+        }
+        if (!path.endsWith(".pdf")) {
+            path+= ".pdf";
+        }
+        QString speaker = speakerCombo->currentText();
+        if (speakerCombo->currentIndex() <= 0) {
+            speaker = "Custom values";
+        }
+        QString html = QString(
+            "<h1>Closed box</h1>"
+            "<h3>Speaker</h3>"
+            "<p>%1<br>Fs: %2 Hz, Qts: %3, Vas: %4 l</p>"
+            "<h3>Design</h3>"
+            "<p>Target Qtc: %5<br>%6</p>"
+            "<h3>Box size (W x H x D)</h3>"
+            "<p>%7<br>Wall thickness: %8 mm</p>")
+            .arg(speaker)
+            .arg(fsEdit->value(), 0, 'f', 1)
+            .arg(qtsEdit->value(), 0, 'f', 3)
+            .arg(vasEdit->value(), 0 , 'f', 1)
+            .arg(qtcEdit->value(), 0, 'f', 3)
+            .arg(resultLabel->text())
+            .arg(sizeLabel->text().replace("\n", "<br>"))
+            .arg(wallEdit->value(), 0, 'f', 0);
+            QPdfWriter writer(path);
+            writer.setPageSize(QPageSize(QPageSize::A4));
+            QTextDocument doc;
+            doc.setHtml(html);
+            doc.print(&writer);
+            QMessageBox::information(this, "Export PDF", "Saved to:\n" + path);
     });
     calculate();
     return boxPage;

@@ -24,6 +24,11 @@
 #include <QJsonObject>
 #include <QJsonDocument>
 
+static QLabel *info(const QString &text, const QString &tip) {
+    QLabel *label = new QLabel(text + " ⓘ:");
+    label->setToolTip(tip);
+    return label;
+}
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -354,19 +359,19 @@ QWidget *MainWindow::createBoxPage()
     QLabel *sizeLabel = new QLabel;
     QComboBox *speakerCombo = new QComboBox;
     QFormLayout *boxForm = new QFormLayout;
-    boxForm->addRow("Speaker:", speakerCombo);
-    boxForm->addRow("Fs:", fsEdit);
-    boxForm->addRow("Qts:", qtsEdit);
-    boxForm->addRow("Vas:", vasEdit);
-    boxForm->addRow("Target Qtc:", qtcEdit);
-    boxForm->addRow("Wall thickness:", wallEdit);
-    boxForm->addRow("Result:", resultLabel);
-    boxForm->addRow("Box size (W x H x D):", sizeLabel);
+    boxForm->addRow(info("Speaker", "Pick a speaker from your database to fill in Fs, Qts and Vas.\nChoose --custom-- to type the values yourself."), speakerCombo);
+    boxForm->addRow(info("Fs", "Resonance frequency of the speaker in free air.\nYou find it in the speaker datasheet."), fsEdit);
+    boxForm->addRow(info("Qts", "Total Q factor - how much the speaker resonance is damped.\nYou find it in the speaker datasheet."), qtsEdit);
+    boxForm->addRow(info("Vas", "Equivalent volume - air volume as stiff as the speaker suspension.\nBigger Vas needs a bigger box."), vasEdit);
+    boxForm->addRow(info("Target Qtc", "Q of the speaker inside the box - how the bass will sound:\n0.5 = tight dry bass, big box\n0.707 = flat deep, the usual choice\n1.0+ = punchy bass with peak, small box\nQtc must be bigger than Qts."), qtcEdit);
+    boxForm->addRow(info("Wall thickness", "Thickness of the boards, usually 18 mm MDF.\nUsed only for the outside size."), wallEdit);
+    boxForm->addRow(info("Result", "Volume - air volume inside box.\nFc - resonance of the speaker in the box."), resultLabel);
+    boxForm->addRow(info("Box size (W x H x D)", "Golden ratio box 0.618 : 1 : 1.618.\nInside = air space, Outside = with the walls."), sizeLabel);
+
     QFont resultFont = resultLabel->font();
     resultFont.setPointSize(16);
     resultLabel->setFont(resultFont);
     sizeLabel->setFont(resultFont);
-    boxlayout->addWidget(helpBox, 0, Qt::AlignHCenter);
     boxlayout->addLayout(boxForm);
     boxlayout->addStretch();
     boxlayout->addWidget(backfrombox, 0, Qt::AlignHCenter);
@@ -488,11 +493,7 @@ QWidget *MainWindow::createVentedPage()
     portLabel->setFont(resultFont);
     QLabel *sizeLabel = new QLabel;
     sizeLabel->setFont(resultFont);
-    auto info = [](const QString &text, const QString &tip) {
-        QLabel *label = new QLabel(text + " ⓘ:");
-        label->setToolTip(tip);
-        return label;
-    };
+
     QFormLayout *ventForm = new QFormLayout;
     ventForm->addRow(info("Speaker", "Pick a speaker from your database to fill in Fs, Qts and Vas.\nChoose -- custom -- to type the values yourself."), speakerCombo);
     ventForm->addRow(info("Fs", "Resonance frequency of the speaker in free air.\nou find it in the apeaker datasheet."), fsEdit);

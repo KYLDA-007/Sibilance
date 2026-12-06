@@ -532,15 +532,6 @@ QWidget *MainWindow::createVentedPage()
             speakerCombo->addItem(s.name);
         }
     });
-    connect(speakerCombo, &QComboBox::currentIndexChanged, this, [=](int index){
-        if(index <= 0) {
-            return;
-        }
-        const Speaker &s = speakerData[index - 1];
-        fsEdit->setValue(s.fs);
-        qtsEdit->setValue(s.qts);
-        vasEdit->setValue(s.vas);
-    });
     auto calculate = [fsEdit, qtsEdit, vasEdit, portEdit, portCountEdit, portLabel, resultLabel, wallEdit, sizeLabel]() {
         double fs = fsEdit->value();
         double qts = qtsEdit->value();
@@ -595,6 +586,25 @@ QWidget *MainWindow::createVentedPage()
         connect(portEdit, &QDoubleSpinBox::valueChanged, this, calculate);
         connect(portCountEdit, &QSpinBox::valueChanged, this, calculate);
         connect(wallEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+        auto switchToCustom = [speakerCombo]() {
+            speakerCombo->setCurrentIndex(0);
+        };
+        connect(fsEdit, &QDoubleSpinBox::valueChanged, this, switchToCustom);
+        connect(qtsEdit, &QDoubleSpinBox::valueChanged, this, switchToCustom);
+        connect(vasEdit, &QDoubleSpinBox::valueChanged, this, switchToCustom);
+        connect(speakerCombo, &QComboBox::currentIndexChanged, this, [=](int index) {
+            if (index <= 0) {
+                return;
+            }
+            const Speaker &s = speakerData[index - 1];
+            QSignalBlocker blockFs(fsEdit);
+            QSignalBlocker blockQts(qtsEdit);
+            QSignalBlocker blockVas(vasEdit);
+            fsEdit->setValue(s.fs);
+            qtsEdit->setValue(s.qts);
+            vasEdit->setValue(s.vas);
+            calculate();
+        });
         calculate();
 
     return ventedPage;

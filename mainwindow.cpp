@@ -416,6 +416,12 @@ QWidget *MainWindow::createBoxPage()
     connect(vasEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     connect(qtcEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     connect(wallEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+    auto switchToCustom = [speakerCombo]() {
+        speakerCombo->setCurrentIndex(0);
+    };
+    connect(fsEdit, &QDoubleSpinBox::valueChanged, this, switchToCustom);
+    connect(qtsEdit, &QDoubleSpinBox::valueChanged, this, switchToCustom);
+    connect(vasEdit, &QDoubleSpinBox::valueChanged, this, switchToCustom);
     connect(helpBox, &QPushButton::clicked, this, [this](){
         QMessageBox::information(this, "Box calculator help",
         "Closed box calculator\n\n"
@@ -444,9 +450,13 @@ QWidget *MainWindow::createBoxPage()
             return;
         }
         const Speaker &s = speakerData[index - 1];
+        QSignalBlocker blockFs(fsEdit);
+        QSignalBlocker blockQts(qtsEdit);
+        QSignalBlocker blockVas(vasEdit);
         fsEdit->setValue(s.fs);
         qtsEdit->setValue(s.qts);
         vasEdit->setValue(s.vas);
+        calculate();
     });
     calculate();
     return boxPage;

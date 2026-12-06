@@ -479,6 +479,10 @@ QWidget *MainWindow::createVentedPage()
     wallEdit->setRange(3, 50);
     wallEdit->setSuffix(" mm");
     wallEdit->setValue(18);
+    QLabel *resultLabel = new QLabel;
+    QFont resultFont = resultLabel->font();
+    resultFont.setPointSize(16);
+    resultLabel->setFont(resultFont);
     QFormLayout *ventForm = new QFormLayout;
     ventForm->addRow("Speaker:", speakerCombo);
     ventForm->addRow("Fs:", fsEdit);
@@ -487,6 +491,7 @@ QWidget *MainWindow::createVentedPage()
     ventForm->addRow("Port diameter:", portEdit);
     ventForm->addRow("Number of ports:", portCountEdit);
     ventForm->addRow("Wall thickness:", wallEdit);
+    ventForm->addRow("Result:", resultLabel);
     ventedLayout->addLayout(ventForm);
     
     ventedLayout->addStretch();
@@ -513,6 +518,31 @@ QWidget *MainWindow::createVentedPage()
         qtsEdit->setValue(s.qts);
         vasEdit->setValue(s.vas);
     });
+    auto calculate = [fsEdit, qtsEdit, vasEdit, resultLabel]() {
+        double fs = fsEdit->value();
+        double qts = qtsEdit->value();
+        double vas = vasEdit->value();
+        if (fs <= 0 || qts <= 0 || vas <= 0) {
+            resultLabel->setText("Fill in Fs, Qts and Vas");
+            return;
+        }
+        if (qts > 0.5) {
+            resultLabel->setText("Qts is too high for bass reflex, use closed box");
+            return;
+        }
+        double vb = 15 * vas * std::pow(qts, 2.87);
+        double fb = 0.42 * fs * std::pow(qts, -0.9);
+        double f3 = 0.26 * fs * std::pow(qts, -1.4);
+        resultLabel->setText(QString("Volume: %1 l, Fb: %2 Hz, F3: %3 Hz")
+        .arg(vb, 0, 'f', 1)
+        .arg(fb, 0, 'f', 1)
+        .arg(f3, 0, 'f', 1));
+    };
+        connect(fsEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+        connect(qtsEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+        connect(vasEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+        calculate();
+
     return ventedPage;
 }
 QString MainWindow::speakersFilePath() const

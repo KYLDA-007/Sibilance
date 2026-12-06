@@ -483,6 +483,8 @@ QWidget *MainWindow::createVentedPage()
     QFont resultFont = resultLabel->font();
     resultFont.setPointSize(16);
     resultLabel->setFont(resultFont);
+    QLabel *portLabel = new QLabel;
+    portLabel->setFont(resultFont);
     QFormLayout *ventForm = new QFormLayout;
     ventForm->addRow("Speaker:", speakerCombo);
     ventForm->addRow("Fs:", fsEdit);
@@ -492,6 +494,7 @@ QWidget *MainWindow::createVentedPage()
     ventForm->addRow("Number of ports:", portCountEdit);
     ventForm->addRow("Wall thickness:", wallEdit);
     ventForm->addRow("Result:", resultLabel);
+    ventForm->addRow("Port:", portLabel);
     ventedLayout->addLayout(ventForm);
     
     ventedLayout->addStretch();
@@ -518,16 +521,18 @@ QWidget *MainWindow::createVentedPage()
         qtsEdit->setValue(s.qts);
         vasEdit->setValue(s.vas);
     });
-    auto calculate = [fsEdit, qtsEdit, vasEdit, resultLabel]() {
+    auto calculate = [fsEdit, qtsEdit, vasEdit, portEdit, portCountEdit, portLabel, resultLabel]() {
         double fs = fsEdit->value();
         double qts = qtsEdit->value();
         double vas = vasEdit->value();
         if (fs <= 0 || qts <= 0 || vas <= 0) {
             resultLabel->setText("Fill in Fs, Qts and Vas");
+            portLabel->clear();
             return;
         }
         if (qts > 0.5) {
             resultLabel->setText("Qts is too high for bass reflex, use closed box");
+            portLabel->clear();
             return;
         }
         double vb = 15 * vas * std::pow(qts, 2.87);
@@ -537,10 +542,27 @@ QWidget *MainWindow::createVentedPage()
         .arg(vb, 0, 'f', 1)
         .arg(fb, 0, 'f', 1)
         .arg(f3, 0, 'f', 1));
+        double d = portEdit->value();
+        int n = portCountEdit->value();
+        double length = 23562.5 * d * d * n / (fb * fb * vb) - 0.732 * d;
+        double w = std::cbrt(vb * 1000000 / (0.618 * 1.618));
+        double h = w * 1.618 ;
+        QString portText = QString("%1 x Ø%2 cm, length %3 cm")
+            .arg(n)
+            .arg(d, 0, 'f', 1)
+            .arg(length, 0, 'f', 1);
+            if(length <= 0) {
+                portText = "Port too short - use bigger diameter or more ports";
+            } else if (length * 10 > h) {
+                portText += "\nToo long for the box - use smaller diameter or fewer ports";
+            }
+            portLabel->setText(portText);
     };
         connect(fsEdit, &QDoubleSpinBox::valueChanged, this, calculate);
         connect(qtsEdit, &QDoubleSpinBox::valueChanged, this, calculate);
         connect(vasEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+        connect(portEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+        connect(portCountEdit, &QSpinBox::valueChanged, this, calculate);
         calculate();
 
     return ventedPage;

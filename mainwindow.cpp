@@ -485,6 +485,8 @@ QWidget *MainWindow::createVentedPage()
     resultLabel->setFont(resultFont);
     QLabel *portLabel = new QLabel;
     portLabel->setFont(resultFont);
+    QLabel *sizeLabel = new QLabel;
+    sizeLabel->setFont(resultFont);
     QFormLayout *ventForm = new QFormLayout;
     ventForm->addRow("Speaker:", speakerCombo);
     ventForm->addRow("Fs:", fsEdit);
@@ -495,6 +497,7 @@ QWidget *MainWindow::createVentedPage()
     ventForm->addRow("Wall thickness:", wallEdit);
     ventForm->addRow("Result:", resultLabel);
     ventForm->addRow("Port:", portLabel);
+    ventForm->addRow("Box size (W x H x D):", sizeLabel);
     ventedLayout->addLayout(ventForm);
     
     ventedLayout->addStretch();
@@ -521,18 +524,20 @@ QWidget *MainWindow::createVentedPage()
         qtsEdit->setValue(s.qts);
         vasEdit->setValue(s.vas);
     });
-    auto calculate = [fsEdit, qtsEdit, vasEdit, portEdit, portCountEdit, portLabel, resultLabel]() {
+    auto calculate = [fsEdit, qtsEdit, vasEdit, portEdit, portCountEdit, portLabel, resultLabel, wallEdit, sizeLabel]() {
         double fs = fsEdit->value();
         double qts = qtsEdit->value();
         double vas = vasEdit->value();
         if (fs <= 0 || qts <= 0 || vas <= 0) {
             resultLabel->setText("Fill in Fs, Qts and Vas");
             portLabel->clear();
+            sizeLabel->clear();
             return;
         }
         if (qts > 0.5) {
             resultLabel->setText("Qts is too high for bass reflex, use closed box");
             portLabel->clear();
+            sizeLabel->clear();
             return;
         }
         double vb = 15 * vas * std::pow(qts, 2.87);
@@ -557,12 +562,22 @@ QWidget *MainWindow::createVentedPage()
                 portText += "\nToo long for the box - use smaller diameter or fewer ports";
             }
             portLabel->setText(portText);
+            double depth = w * 0.618;
+            double t = wallEdit->value();
+            sizeLabel->setText(QString("Inside: %1 x %2 x %3 mm\nOutside: %4 x %5 x %6 mm")
+            .arg(w, 0, 'f', 0)
+            .arg(h, 0, 'f', 0)
+            .arg(depth, 0, 'f', 0)
+            .arg(w + 2 * t, 0, 'f', 0)
+            .arg(h + 2 * t, 0, 'f', 0)
+            .arg(depth + 2 * t, 0, 'f', 0));
     };
         connect(fsEdit, &QDoubleSpinBox::valueChanged, this, calculate);
         connect(qtsEdit, &QDoubleSpinBox::valueChanged, this, calculate);
         connect(vasEdit, &QDoubleSpinBox::valueChanged, this, calculate);
         connect(portEdit, &QDoubleSpinBox::valueChanged, this, calculate);
         connect(portCountEdit, &QSpinBox::valueChanged, this, calculate);
+        connect(wallEdit, &QDoubleSpinBox::valueChanged, this, calculate);
         calculate();
 
     return ventedPage;

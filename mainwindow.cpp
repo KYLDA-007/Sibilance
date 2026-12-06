@@ -282,7 +282,11 @@ QWidget *MainWindow::createSpeakerPage()
                         return;
                     }
                     Speaker &s = speakerData[row];
-                    s.name = nameEdit->text();
+                    s.name = nameEdit->text().trimmed();
+                    if (s.name.isEmpty()) {
+                        s.name = "New speaker";
+                        nameEdit->setText(s.name);
+                    }
                     s.brand = brandEdit->text();
                     s.impedance = impedanceEdit->value();
                     s.power = powerEdit->value();
@@ -306,8 +310,8 @@ QWidget *MainWindow::createSpeakerPage()
             if (answer != QMessageBox::Yes) {
                 return;
             }
-            speakerData.removeAt(row);
         delete speakerList->takeItem(row);
+        speakerData.removeAt(row);
         saveSpeakers();
     });
     return speakerdatabase;  
@@ -318,6 +322,8 @@ QWidget *MainWindow::createBoxPage()
     QLabel *boxcalc = new QLabel("Box calculator");
     QPushButton *helpBox = new QPushButton("Help");
     QPushButton *backfrombox = new QPushButton("back");
+    helpBox->setFixedSize(150, 50);
+    backfrombox->setFixedSize(150, 50);
     QFont boxfont = boxcalc->font();
     boxfont.setPointSize(40);
     boxcalc->setFont(boxfont);
@@ -325,14 +331,14 @@ QWidget *MainWindow::createBoxPage()
     QVBoxLayout *boxlayout = new QVBoxLayout(boxPage);
     boxlayout->addWidget(boxcalc);
     QDoubleSpinBox *fsEdit = new QDoubleSpinBox;
-    fsEdit->setRange(1, 500);
+    fsEdit->setRange(0, 500);
     fsEdit->setSuffix(" Hz");
     QDoubleSpinBox *qtsEdit = new QDoubleSpinBox;
-    qtsEdit->setRange(0.01, 1000);
+    qtsEdit->setRange(0, 2);
     qtsEdit->setDecimals(3);
     qtsEdit->setSingleStep(0.01);
     QDoubleSpinBox *vasEdit = new QDoubleSpinBox;
-    vasEdit->setRange(0.1, 1000);
+    vasEdit->setRange(0, 1000);
     vasEdit->setSuffix(" l");
     QDoubleSpinBox *qtcEdit = new QDoubleSpinBox;
     qtcEdit->setRange(0.5, 1.5);
@@ -355,9 +361,14 @@ QWidget *MainWindow::createBoxPage()
     boxForm->addRow("Wall thickness:", wallEdit);
     boxForm->addRow("Result:", resultLabel);
     boxForm->addRow("Box size (W x H x D):", sizeLabel);
-    boxlayout->addWidget(helpBox);
+    QFont resultFont = resultLabel->font();
+    resultFont.setPointSize(16);
+    resultLabel->setFont(resultFont);
+    sizeLabel->setFont(resultFont);
+    boxlayout->addWidget(helpBox, 0, Qt::AlignHCenter);
     boxlayout->addLayout(boxForm);
-    boxlayout->addWidget(backfrombox);
+    boxlayout->addStretch();
+    boxlayout->addWidget(backfrombox, 0, Qt::AlignHCenter);
     connect(backfrombox, &QPushButton::clicked, this, [this](){
         pages->setCurrentIndex(0);
     });
@@ -366,6 +377,11 @@ QWidget *MainWindow::createBoxPage()
         double qts = qtsEdit->value();
         double vas = vasEdit->value();
         double qtc = qtcEdit->value();
+        if (fs <= 0  || qts <= 0 || vas <= 0) {
+            resultLabel->setText("Fill in Fs, Qts and Vas");
+            sizeLabel->clear();
+            return;
+        }
 
         if (qtc <= qts) {
             resultLabel->setText("Qtc must be bigger than Qts");
@@ -397,7 +413,7 @@ QWidget *MainWindow::createBoxPage()
     connect(helpBox, &QPushButton::clicked, this, [this](){
         QMessageBox::information(this, "Box calculator help",
         "Closed box calculator\n\n"
-        "Fs - response frequency of the speaker in free air (Hz).\n"
+        "Fs - resonance frequency of the speaker in free air (Hz).\n"
         "Qts - total Q factor, how damped the resonance is.\n"
         "You can find Fs, Qts and Vas in the speaker datasheet.\n\n"
         "Target Qtc - Q you want in the box:\n"
@@ -444,14 +460,14 @@ QWidget *MainWindow::createVentedPage()
     ventedLayout->addWidget(ventedTitle);
     QComboBox *speakerCombo = new QComboBox;
     QDoubleSpinBox *fsEdit = new QDoubleSpinBox;
-    fsEdit->setRange(1, 500);
+    fsEdit->setRange(0, 500);
     fsEdit->setSuffix(" Hz");
     QDoubleSpinBox *qtsEdit = new QDoubleSpinBox;
-    qtsEdit->setRange(0.01, 2);
+    qtsEdit->setRange(0, 2);
     qtsEdit->setDecimals(3);
     qtsEdit->setSingleStep(0.01);
     QDoubleSpinBox *vasEdit = new QDoubleSpinBox;
-    vasEdit->setRange(0.1, 1000);
+    vasEdit->setRange(0, 1000);
     vasEdit->setSuffix(" l");
     QDoubleSpinBox *portEdit = new QDoubleSpinBox;
     portEdit->setRange(2, 30);
@@ -483,7 +499,7 @@ QWidget *MainWindow::createVentedPage()
             return;
         }
         speakerCombo->clear();
-        speakerCombo->addItem("--custom---");
+        speakerCombo->addItem("--custom--");
         for (const Speaker &s : speakerData) {
             speakerCombo->addItem(s.name);
         }

@@ -365,7 +365,7 @@ QWidget *MainWindow::createBoxPage()
     boxForm->addRow(info("Vas", "Equivalent volume - air volume as stiff as the speaker suspension.\nBigger Vas needs a bigger box."), vasEdit);
     boxForm->addRow(info("Target Qtc", "Q of the speaker inside the box - how the bass will sound:\n0.5 = tight dry bass, big box\n0.707 = flat deep, the usual choice\n1.0+ = punchy bass with peak, small box\nQtc must be bigger than Qts."), qtcEdit);
     boxForm->addRow(info("Wall thickness", "Thickness of the boards, usually 18 mm MDF.\nUsed only for the outside size."), wallEdit);
-    boxForm->addRow(info("Result", "Volume - air volume inside box.\nFc - resonance of the speaker in the box."), resultLabel);
+    boxForm->addRow(info("Result", "Volume - air volume inside the box.\nFc - resonance of the speaker in the box.\nF3 - where the bass drops by 3 dB (how low the box plays)."), resultLabel);
     boxForm->addRow(info("Box size (W x H x D)", "Golden ratio box 0.618 : 1 : 1.618.\nInside = air space, Outside = with the walls."), sizeLabel);
 
     QFont resultFont = resultLabel->font();
@@ -397,10 +397,13 @@ QWidget *MainWindow::createBoxPage()
         double ratio = qtc / qts;
         double vb = vas / (ratio * ratio - 1);
         double fc = fs * ratio;
+        double a = 1 / (qtc *qtc) - 2;
+        double f3 = fc * std::sqrt((a + std::sqrt(a * a + 4)) / 2);
 
-        resultLabel->setText(QString("Volume: %1 l, Fc: %2 Hz")
-        .arg(vb, 0, 'f', 1)
-        .arg(fc, 0, 'f', 1));
+        resultLabel->setText(QString("Volume: %1 l, Fc: %2 Hz, F3: %3 Hz")
+    .arg(vb, 0, 'f', 1 )
+    .arg(fc, 0, 'f', 1 )
+    .arg(f3, 0, 'f', 1 ));
         double v = vb * 1000000;
         double w = std::cbrt(v / (0.618 * 1.618));
         double h = w * 1.618;

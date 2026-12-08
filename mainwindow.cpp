@@ -68,10 +68,6 @@ MainWindow::~MainWindow()
 {
     delete ui;
 }
-void MainWindow::Preamps()
-{
-    ui-> stackedWidget-> setCurrentIndex(1);
-}
 QWidget *MainWindow::createMainPage()
 {
     QLabel *label1 = new QLabel ("Sibilance");                  
@@ -328,9 +324,7 @@ QWidget *MainWindow::createBoxPage()
 {
     QWidget *boxPage = new QWidget;
     QLabel *boxcalc = new QLabel("Box calculator");
-    QPushButton *helpBox = new QPushButton("Help");
     QPushButton *backfrombox = new QPushButton("back");
-    helpBox->setFixedSize(150, 50);
     backfrombox->setFixedSize(150, 50);
     QFont boxfont = boxcalc->font();
     boxfont.setPointSize(40);
@@ -430,19 +424,6 @@ QWidget *MainWindow::createBoxPage()
     connect(fsEdit, &QDoubleSpinBox::valueChanged, this, switchToCustom);
     connect(qtsEdit, &QDoubleSpinBox::valueChanged, this, switchToCustom);
     connect(vasEdit, &QDoubleSpinBox::valueChanged, this, switchToCustom);
-    connect(helpBox, &QPushButton::clicked, this, [this](){
-        QMessageBox::information(this, "Box calculator help",
-        "Closed box calculator\n\n"
-        "Fs - resonance frequency of the speaker in free air (Hz).\n"
-        "Qts - total Q factor, how damped the resonance is.\n"
-        "You can find Fs, Qts and Vas in the speaker datasheet.\n\n"
-        "Target Qtc - Q you want in the box:\n"
-        " 0.5 = tight dry bass, big box\n"
-        " 1.0+ = punchy bass with a peak, small box\n\n"
-        "Volume - internal box volume you need.\n"
-        "Fc - resonance of the speaker in the box.\n\n"
-        "Qtc must be bigger than Qts.");
-    });
     connect(pages, &QStackedWidget::currentChanged, this, [=](int index){
         if (pages->widget(index) != boxPage) {
             return;
@@ -552,16 +533,16 @@ QWidget *MainWindow::createVentedPage()
     sizeLabel->setFont(resultFont);
 
     QFormLayout *ventForm = new QFormLayout;
-    ventForm->addRow(info("Speaker", "Pick a speaker from your database to fill in Fs, Qts and Vas.\nChoose -- custom -- to type the values yourself."), speakerCombo);
-    ventForm->addRow(info("Fs", "Resonance frequency of the speaker in free air.\nou find it in the apeaker datasheet."), fsEdit);
+    ventForm->addRow(info("Speaker", "Pick a speaker from your database to fill in Fs, Qts and Vas.\nChoose --custom-- to type the values yourself."), speakerCombo);
+    ventForm->addRow(info("Fs", "Resonance frequency of the speaker in free air.\nyou find it in the apeaker datasheet."), fsEdit);
     ventForm->addRow(info("Qts", "Total Q factor - how much the speaker resonance is damped.\nBass reflex works best with Qts between 0.2 and 0.5."), qtsEdit);
     ventForm->addRow(info("Vas", "Equivalent volume - air volume as stiff as the speaker suspension.\nBigger Vas needs a bigger box."), vasEdit);
     ventForm->addRow(info("Port diameter", "Inner diameter of the port tube.\nBigger diameter = less air noise, but a longer port."), portEdit);
     ventForm->addRow(info("Number of ports", "More ports = more air area and less noise,\nbut every port must be longer."), portCountEdit);
     ventForm->addRow(info("Wall thickness", "Thickness of the boards, usually 18 mm MDF.\nUsed only for the outside size."), wallEdit);
-    ventForm->addRow(info("Result", "Volume - air volume inside the box.\nFb - frequency the port is tuned to.\nF3 - where the bass drops by 3dB (how low the box plays)."), resultLabel);
+    ventForm->addRow(info("Result", "Volume - air volume inside the box.\nFb - frequency the port is tuned to.\nF3 - where the bass drops by 3 dB (how low the box plays)."), resultLabel);
     ventForm->addRow(info("Port", "How long each port tube must be.\nIt has to fit inside the box."),portLabel);
-    ventForm->addRow(info("Box size (W x H x D)", "Gilden ratio box 0.618 : 1 : 1.618.\nInside = air space, Outside = with the walls."), sizeLabel);
+    ventForm->addRow(info("Box size (W x H x D)", "Golden ratio box 0.618 : 1 : 1.618.\nInside = air space, Outside = with the walls."), sizeLabel);
     ventedLayout->addLayout(ventForm);
     
     ventedLayout->addStretch();
@@ -708,5 +689,4 @@ void MainWindow::loadSpeakers()
         s.vas = obj["vas"].toDouble();
         speakerData.append(s);
     }
-
 }

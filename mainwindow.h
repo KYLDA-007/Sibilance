@@ -30,9 +30,6 @@ public:
     explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow();
 
-    private slots:
-        void Preamps();
-
 private:
     Ui::MainWindow *ui;
     QStackedWidget *pages;

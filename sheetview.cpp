@@ -13,6 +13,16 @@ void SheetView::setSheetSize(double width, double height)
     sheetHeight = height;
     update(); 
 }
+void SheetView::setKerf(double newKerf)
+{
+    kerf = newKerf;
+    update();
+}
+void SheetView::setPanels(const QList<Panel> &newPanels)
+{
+    panels = newPanels;
+    update();
+}
 void SheetView::paintEvent(QPaintEvent *)
 {
     if (sheetWidth <= 0 || sheetHeight <= 0)
@@ -29,7 +39,27 @@ void SheetView::paintEvent(QPaintEvent *)
     painter.setPen(QPen(Qt::black, 2));
     painter.setBrush(QColor(222, 184, 135));
     painter.drawRect(sheet);
-
+    painter.setPen(QPen(Qt::black, 1));
+    painter.setBrush(QColor(250, 235, 205));
+    double x = 0;
+    double y = 0;
+    double rowHeight = 0;
+    int missing = 0;
+    for (const Panel &p : panels) {
+        if (x > 0 && x + p.width > sheetWidth) {
+            x = 0;
+            y += rowHeight + kerf;
+            rowHeight = 0;
+        }
+        if (x + p.width > sheetWidth || y + p.height > sheetHeight) {
+            missing++;
+            continue;
+        }
+        painter.drawRect(QRectF(sheet.left() + x * scale, sheet.top() + y * scale, p.width *scale, p.height * scale));
+        x += p.width + kerf;
+        rowHeight = qMax(rowHeight, p.height);
+    }
+    painter.setPen(palette().color(QPalette::WindowText));
     painter.drawText(QRectF(sheet.left(), sheet.bottom() + 4, sheet.width(), 20),
 Qt::AlignHCenter | Qt::AlignTop,
 QString("%1 mm").arg(sheetWidth, 0, 'f', 0));
@@ -41,4 +71,9 @@ painter.drawText(QRectF(-sheet.height() / 2, -20, sheet.height(), 20),
 Qt::AlignHCenter | Qt::AlignBottom,
 QString("%1 mm").arg(sheetHeight, 0, 'f', 0));
 painter.restore();
+if (missing > 0) {
+    painter.setPen(Qt::red);
+    painter.drawText(QRectF(sheet.left(), 4, width() - 2 * margin, 20),
+Qt::AlignLeft | Qt::AlignVCenter, QString("%1 panels do not fit").arg(missing));
+}
 }

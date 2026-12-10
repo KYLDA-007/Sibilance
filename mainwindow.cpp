@@ -376,6 +376,25 @@ QWidget *MainWindow::createBoxPage()
     wallEdit->setRange(3, 50);
     wallEdit->setSuffix(" mm");
     wallEdit->setValue(18);
+    QDoubleSpinBox *sheetWEdit = new QDoubleSpinBox;
+    sheetWEdit->setRange(100, 5000);
+    sheetWEdit->setDecimals(0);
+    sheetWEdit->setSuffix(" mm");
+    sheetWEdit->setValue(2500);
+    QDoubleSpinBox *sheetHEdit = new QDoubleSpinBox;
+    sheetHEdit->setRange(100, 5000);
+    sheetHEdit->setDecimals(0);
+    sheetHEdit->setSuffix(" mm");
+    sheetHEdit->setValue(1250);
+    QDoubleSpinBox *kerfEdit = new QDoubleSpinBox;
+    kerfEdit->setRange(0, 10);
+    kerfEdit->setDecimals(1);
+    kerfEdit->setSuffix(" mm");
+    kerfEdit->setValue(4);
+    QHBoxLayout *sheetRow = new QHBoxLayout;
+    sheetRow->addWidget(sheetWEdit, 1);
+    sheetRow->addWidget(new QLabel("x"));
+    sheetRow->addWidget(sheetHEdit, 1);
     QLabel *resultLabel = new QLabel;
     QLabel *sizeLabel = new QLabel;
     QLabel *cutLabel = new QLabel;
@@ -390,6 +409,8 @@ QWidget *MainWindow::createBoxPage()
     boxForm->addRow(info("Result", "Volume - air volume inside the box.\nFc - resonance of the speaker in the box.\nF3 - where the bass drops by 3 dB (how low the box plays)."), resultLabel);
     boxForm->addRow(info("Box size (W x H x D)", "Golden ratio box 0.618 : 1 : 1.618.\nInside = air space, Outside = with the walls."), sizeLabel);
     boxForm->addRow(info("Cutting list", "Boards to cut, in mm.\nFront and back cover the whole box, sides go between them,\ntop and bottom fit between the sides .\nHoles for the speaker are not included."), cutLabel);
+    boxForm->addRow(info("Sheet size (W x H)", "Size of the board you buy, in mm.\nThe drawing below follows these values."),sheetRow);
+    boxForm->addRow(info("Saw kerf", "Width of the saw blade cut.\nThis much wood is lost with every cut, usually 3-4 mm."), kerfEdit);
 
     QFont resultFont = resultLabel->font();
     resultFont.setPointSize(16);
@@ -398,7 +419,7 @@ QWidget *MainWindow::createBoxPage()
     cutLabel->setFont(resultFont);
     boxlayout->addLayout(boxForm);
     SheetView *sheetView = new SheetView;
-    boxlayout->addWidget(sheetView);
+    boxlayout->addWidget(sheetView, 1);
     QPushButton *pdfBox = new QPushButton("Export PDF");
     pdfBox->setFixedSize(200, 50);
     boxlayout->addWidget(pdfBox, 0, Qt::AlignHCenter);
@@ -407,7 +428,7 @@ QWidget *MainWindow::createBoxPage()
     connect(backfrombox, &QPushButton::clicked, this, [this](){
         pages->setCurrentIndex(0);
     });
-    auto calculate = [fsEdit, qtsEdit, vasEdit, qtcEdit, wallEdit, resultLabel, sizeLabel, cutLabel]() {
+    auto calculate = [fsEdit, qtsEdit, vasEdit, qtcEdit, wallEdit, resultLabel, sizeLabel, cutLabel, sheetView]() {
         double fs = fsEdit->value();
         double qts = qtsEdit->value();
         double vas = vasEdit->value();
@@ -416,6 +437,7 @@ QWidget *MainWindow::createBoxPage()
             resultLabel->setText("Fill in Fs, Qts and Vas");
             sizeLabel->clear();
             cutLabel->clear();
+            sheetView->setPanels({});
             return;
         }
 
@@ -423,6 +445,7 @@ QWidget *MainWindow::createBoxPage()
             resultLabel->setText("Qtc must be bigger than Qts");
             sizeLabel->clear();
             cutLabel->clear();
+            sheetView->setPanels({});
             return;
         }
         double ratio = qtc / qts;
@@ -444,13 +467,23 @@ QWidget *MainWindow::createBoxPage()
         sizeLabel->setText(QString("Inside: %1 x %2 x %3 mm\nOutside: %4 x %5 x %6 mm")
             .arg(w, 0, 'f', 0).arg(h, 0, 'f', 0).arg(d, 0, 'f', 0)
             .arg(w + 2 * t, 0, 'f', 0).arg(h + 2 * t, 0, 'f', 0).arg(d + 2 * t, 0, 'f', 0));
-            cutLabel->setText(panelsText(cuttingList(w, h, d, t)));
+            QList<Panel> panels = cuttingList(w, h, d, t);
+            cutLabel->setText(panelsText(panels));
+            sheetView->setPanels(panels);
     };
     connect(fsEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     connect(qtsEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     connect(vasEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     connect(qtcEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     connect(wallEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+    auto updateSheet = [sheetWEdit, sheetHEdit, kerfEdit, sheetView]() {
+        sheetView->setSheetSize(sheetWEdit->value(), sheetHEdit->value());
+        sheetView->setKerf(kerfEdit->value());
+    };
+    connect(sheetWEdit, &QDoubleSpinBox::valueChanged, this, updateSheet);
+    connect(sheetHEdit, &QDoubleSpinBox::valueChanged, this, updateSheet);
+    connect(kerfEdit, &QDoubleSpinBox::valueChanged, this, updateSheet);
+    updateSheet();
     auto switchToCustom = [speakerCombo]() {
         speakerCombo->setCurrentIndex(0);
     };

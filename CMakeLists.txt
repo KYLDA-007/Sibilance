@@ -14,6 +14,8 @@ qt_add_executable(Sibilance
     mainwindow.cpp
     mainwindow.h
     mainwindow.ui
+    sheetview.h
+    sheetview.cpp
 )
 
 target_link_libraries(Sibilance PRIVATE Qt${QT_VERSION_MAJOR}::Widgets Qt6::Multimedia)

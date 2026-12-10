@@ -25,13 +25,38 @@
 #include <QJsonDocument>
 #include <QPdfWriter>
 #include <QTextDocument>
+#include "sheetview.h"
 
 static QLabel *info(const QString &text, const QString &tip) {
     QLabel *label = new QLabel(text + " ⓘ:");
     label->setToolTip(tip);
     return label;
 }
+static QList<Panel> cuttingList(double w, double h, double d, double t) 
+{
+    double outerW = w + 2 * t;
+    double outerH = h + 2 * t;
+    QList<Panel> panels;
+    panels.append({"Front", outerW, outerH});
+    panels.append({"Back", outerW, outerH});
+    panels.append({"Side", d, outerH});
+    panels.append({"Side", d, outerH});
+    panels.append({"Top", w, d});
+    panels.append({"Bottom", w, d});
+    return panels;
+}
 
+static QString panelsText(const QList<Panel> &panels)
+{
+    QString text;
+    for (const Panel &p : panels) {
+        text += QString("%1: %2 x %3 mm\n")
+            .arg(p.name)
+            .arg(p.width, 0, 'f', 0)
+            .arg(p.height, 0, 'f', 0);
+    }
+    return text.trimmed();
+}
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
@@ -353,6 +378,7 @@ QWidget *MainWindow::createBoxPage()
     wallEdit->setValue(18);
     QLabel *resultLabel = new QLabel;
     QLabel *sizeLabel = new QLabel;
+    QLabel *cutLabel = new QLabel;
     QComboBox *speakerCombo = new QComboBox;
     QFormLayout *boxForm = new QFormLayout;
     boxForm->addRow(info("Speaker", "Pick a speaker from your database to fill in Fs, Qts and Vas.\nChoose --custom-- to type the values yourself."), speakerCombo);
@@ -363,12 +389,16 @@ QWidget *MainWindow::createBoxPage()
     boxForm->addRow(info("Wall thickness", "Thickness of the boards, usually 18 mm MDF.\nUsed only for the outside size."), wallEdit);
     boxForm->addRow(info("Result", "Volume - air volume inside the box.\nFc - resonance of the speaker in the box.\nF3 - where the bass drops by 3 dB (how low the box plays)."), resultLabel);
     boxForm->addRow(info("Box size (W x H x D)", "Golden ratio box 0.618 : 1 : 1.618.\nInside = air space, Outside = with the walls."), sizeLabel);
+    boxForm->addRow(info("Cutting list", "Boards to cut, in mm.\nFront and back cover the whole box, sides go between them,\ntop and bottom fit between the sides .\nHoles for the speaker are not included."), cutLabel);
 
     QFont resultFont = resultLabel->font();
     resultFont.setPointSize(16);
     resultLabel->setFont(resultFont);
     sizeLabel->setFont(resultFont);
+    cutLabel->setFont(resultFont);
     boxlayout->addLayout(boxForm);
+    SheetView *sheetView = new SheetView;
+    boxlayout->addWidget(sheetView);
     QPushButton *pdfBox = new QPushButton("Export PDF");
     pdfBox->setFixedSize(200, 50);
     boxlayout->addWidget(pdfBox, 0, Qt::AlignHCenter);
@@ -377,7 +407,7 @@ QWidget *MainWindow::createBoxPage()
     connect(backfrombox, &QPushButton::clicked, this, [this](){
         pages->setCurrentIndex(0);
     });
-    auto calculate = [fsEdit, qtsEdit, vasEdit, qtcEdit, wallEdit, resultLabel, sizeLabel]() {
+    auto calculate = [fsEdit, qtsEdit, vasEdit, qtcEdit, wallEdit, resultLabel, sizeLabel, cutLabel]() {
         double fs = fsEdit->value();
         double qts = qtsEdit->value();
         double vas = vasEdit->value();
@@ -385,12 +415,14 @@ QWidget *MainWindow::createBoxPage()
         if (fs <= 0  || qts <= 0 || vas <= 0) {
             resultLabel->setText("Fill in Fs, Qts and Vas");
             sizeLabel->clear();
+            cutLabel->clear();
             return;
         }
 
         if (qtc <= qts) {
             resultLabel->setText("Qtc must be bigger than Qts");
             sizeLabel->clear();
+            cutLabel->clear();
             return;
         }
         double ratio = qtc / qts;
@@ -412,6 +444,7 @@ QWidget *MainWindow::createBoxPage()
         sizeLabel->setText(QString("Inside: %1 x %2 x %3 mm\nOutside: %4 x %5 x %6 mm")
             .arg(w, 0, 'f', 0).arg(h, 0, 'f', 0).arg(d, 0, 'f', 0)
             .arg(w + 2 * t, 0, 'f', 0).arg(h + 2 * t, 0, 'f', 0).arg(d + 2 * t, 0, 'f', 0));
+            cutLabel->setText(panelsText(cuttingList(w, h, d, t)));
     };
     connect(fsEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     connect(qtsEdit, &QDoubleSpinBox::valueChanged, this, calculate);

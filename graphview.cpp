@@ -13,6 +13,15 @@ GraphView::GraphView(QWidget *parent)
         qtc = newQtc;
         update();
     }
+    void GraphView::setVented(double newFs, double newQts, double newVas, double newVb, double newFb)
+    {
+        fs = newFs;
+        qts = newQts;
+        vas = newVas;
+        vb = newVb;
+        fb = newFb;
+        update();
+    }
     double GraphView::xPos(double freq)
     {
         double graphWidth = width() - 80;
@@ -56,6 +65,37 @@ GraphView::GraphView(QWidget *parent)
                    (db = -30);
                 if (db > 6)
                    (db = 6);
+                double x = xPos(f);
+                double y = yPos(db);
+                if (f > 10)
+                    painter.drawLine(lastX, lastY, x, y);
+                lastX = x;
+                lastY = y;
+            }
+            painter.setPen(textColor);
+           }
+           if (fb > 0) {
+            painter.setPen(QPen(QColor(255, 140, 0), 2));
+            double ql = 7;
+            double h = fb / fs;
+            double alpha = vas / vb;
+            double a = h * h;
+            double b = a / qts + h / ql;
+            double c = 1 + a + alpha + h / (qts * ql);
+            double d = 1 / qts + h / ql;
+            double lastX = 0;
+            double lastY = 0;
+            for (double f = 10; f <= 1000; f = f * 1.05) {
+                double r = f / fs;
+                double r2 = r * r;
+                double re = r2 * r2 - c * r2 + a;
+                double im = r * (d * r2 - b);
+                double gain = r2 * r2 / std::sqrt(re * re + im * im);
+                double db = 20 * std::log10(gain);
+                if (db < -30)
+                    db = -30;
+                if (db > 6)
+                    db = 6;
                 double x = xPos(f);
                 double y = yPos(db);
                 if (f > 10)

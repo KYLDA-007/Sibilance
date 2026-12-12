@@ -618,6 +618,8 @@ QWidget *MainWindow::createVentedPage()
     ventForm->addRow(info("Port", "How long each port tube must be.\nIt has to fit inside the box."),portLabel);
     ventForm->addRow(info("Box size (W x H x D)", "Golden ratio box 0.618 : 1 : 1.618.\nInside = air space, Outside = with the walls."), sizeLabel);
     ventedLayout->addLayout(ventForm);
+    GraphView *graphView = new GraphView;
+    ventedLayout->addWidget(graphView, 1);
     
     ventedLayout->addStretch();
     ventedLayout->addWidget(backFromVented, 0, Qt::AlignHCenter);
@@ -634,7 +636,7 @@ QWidget *MainWindow::createVentedPage()
             speakerCombo->addItem(s.name);
         }
     });
-    auto calculate = [fsEdit, qtsEdit, vasEdit, portEdit, portCountEdit, portLabel, resultLabel, wallEdit, sizeLabel]() {
+    auto calculate = [fsEdit, qtsEdit, vasEdit, portEdit, portCountEdit, portLabel, resultLabel, wallEdit, sizeLabel, graphView]() {
         double fs = fsEdit->value();
         double qts = qtsEdit->value();
         double vas = vasEdit->value();
@@ -642,12 +644,14 @@ QWidget *MainWindow::createVentedPage()
             resultLabel->setText("Fill in Fs, Qts and Vas");
             portLabel->clear();
             sizeLabel->clear();
+            graphView->setVented(0, 0, 0, 0, 0);
             return;
         }
         if (qts > 0.5) {
             resultLabel->setText("Qts is too high for bass reflex, use closed box");
             portLabel->clear();
             sizeLabel->clear();
+            graphView->setVented(0, 0, 0, 0, 0);
             return;
         }
         double vb = 15 * vas * std::pow(qts, 2.87);
@@ -681,6 +685,7 @@ QWidget *MainWindow::createVentedPage()
             .arg(w + 2 * t, 0, 'f', 0)
             .arg(h + 2 * t, 0, 'f', 0)
             .arg(depth + 2 * t, 0, 'f', 0));
+            graphView->setVented(fs, qts, vas, vb, fb);
     };
         connect(fsEdit, &QDoubleSpinBox::valueChanged, this, calculate);
         connect(qtsEdit, &QDoubleSpinBox::valueChanged, this, calculate);

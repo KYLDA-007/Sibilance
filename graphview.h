@@ -8,6 +8,7 @@ class GraphView : public QWidget
     public:
         GraphView(QWidget *parent = nullptr);
         void setClosedBox(double newFc, double newQtc);
+        void setVented(double newFs, double newQts, double newVas, double newVb, double newFb);
 
     protected:
         void paintEvent(QPaintEvent *event) override;
@@ -17,4 +18,9 @@ class GraphView : public QWidget
         double yPos(double db);
         double fc = 0;
         double qtc = 0;
+        double fs = 0;
+        double qts = 0;
+        double vas = 0;
+        double vb = 0;
+        double fb = 0;
 };

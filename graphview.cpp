@@ -105,6 +105,15 @@ GraphView::GraphView(QWidget *parent)
             }
             painter.setPen(textColor);
            }
+           if (fc > 0) {
+            painter.setPen(QColor(0, 170, 255));
+            painter.drawText(xPos(1000) - 90, yPos(-24), "Closed box");
+           }
+           if (fb > 0) {
+                painter.setPen(QColor(255, 140, 0));
+                painter.drawText(xPos(1000) - 90, yPos(-24) + 18, "Bass reflex");
+           }
+           painter.setPen(textColor);
            painter.drawText(10, 18, "dB");
            painter.drawText(width() - 28, height() - 35, "Hz");  
     }

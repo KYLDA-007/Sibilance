@@ -444,6 +444,7 @@ QWidget *MainWindow::createBoxPage()
             cutLabel->clear();
             sheetView->setPanels({});
             graphView->setClosedBox(0, 0);
+            graphView->setVented(0, 0, 0, 0, 0);
             return;
         }
 
@@ -453,6 +454,7 @@ QWidget *MainWindow::createBoxPage()
             cutLabel->clear();
             sheetView->setPanels({});
             graphView->setClosedBox(0, 0);
+            graphView->setVented(0, 0, 0, 0, 0);
             return;
         }
         double ratio = qtc / qts;
@@ -478,6 +480,13 @@ QWidget *MainWindow::createBoxPage()
             cutLabel->setText(panelsText(panels));
             sheetView->setPanels(panels);
             graphView->setClosedBox(fc, qtc);
+            if (qts <= 0.5) {
+                double ventVb = 15 * vas * std::pow(qts, 2.87);
+                double ventFb = 0.42 * fs * std::pow(qts, -0.9);
+                graphView->setVented(fs, qts, vas, ventVb, ventFb);
+            } else {
+                graphView->setVented(0, 0, 0, 0, 0);
+            }
     };
     connect(fsEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     connect(qtsEdit, &QDoubleSpinBox::valueChanged, this, calculate);

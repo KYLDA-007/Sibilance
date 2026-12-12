@@ -420,7 +420,6 @@ QWidget *MainWindow::createBoxPage()
     cutLabel->setFont(resultFont);
     boxlayout->addLayout(boxForm);
     SheetView *sheetView = new SheetView;
-    boxlayout->addWidget(sheetView, 1);
     GraphView *graphView = new GraphView;
     QHBoxLayout *drawRow = new QHBoxLayout;
     drawRow->addWidget(sheetView, 1);
@@ -434,7 +433,7 @@ QWidget *MainWindow::createBoxPage()
     connect(backfrombox, &QPushButton::clicked, this, [this](){
         pages->setCurrentIndex(0);
     });
-    auto calculate = [fsEdit, qtsEdit, vasEdit, qtcEdit, wallEdit, resultLabel, sizeLabel, cutLabel, sheetView]() {
+    auto calculate = [fsEdit, qtsEdit, vasEdit, qtcEdit, wallEdit, resultLabel, sizeLabel, cutLabel, sheetView, graphView]() {
         double fs = fsEdit->value();
         double qts = qtsEdit->value();
         double vas = vasEdit->value();
@@ -444,6 +443,7 @@ QWidget *MainWindow::createBoxPage()
             sizeLabel->clear();
             cutLabel->clear();
             sheetView->setPanels({});
+            graphView->setClosedBox(0, 0);
             return;
         }
 
@@ -452,6 +452,7 @@ QWidget *MainWindow::createBoxPage()
             sizeLabel->clear();
             cutLabel->clear();
             sheetView->setPanels({});
+            graphView->setClosedBox(0, 0);
             return;
         }
         double ratio = qtc / qts;
@@ -476,6 +477,7 @@ QWidget *MainWindow::createBoxPage()
             QList<Panel> panels = cuttingList(w, h, d, t);
             cutLabel->setText(panelsText(panels));
             sheetView->setPanels(panels);
+            graphView->setClosedBox(fc, qtc);
     };
     connect(fsEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     connect(qtsEdit, &QDoubleSpinBox::valueChanged, this, calculate);

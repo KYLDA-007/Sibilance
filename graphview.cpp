@@ -7,6 +7,12 @@ GraphView::GraphView(QWidget *parent)
     {
         setMinimumSize(400, 220);
     }
+    void GraphView::setClosedBox(double newFc, double newQtc)
+    {
+        fc = newFc;
+        qtc = newQtc;
+        update();
+    }
     double GraphView::xPos(double freq)
     {
         double graphWidth = width() - 80;
@@ -35,6 +41,29 @@ GraphView::GraphView(QWidget *parent)
             painter.drawLine(xPos(10), yPos(db), xPos(1000), yPos(db));
             painter.setPen(textColor);
             painter.drawText(xPos(10) - 30, yPos(db) + 5, QString::number(db));
+           }
+           if (fc > 0) {
+            painter.setPen(QPen(QColor(0, 170, 255), 2));
+            double lastX = 0;
+            double lastY = 0;
+            for (double f = 10; f <= 1000; f = f * 1.05) {
+                double r = f / fc;
+                double a = 1 - r * r;
+                double b = r / qtc;
+                double gain = r * r / std::sqrt(a * a + b * b);
+                double db = 20 * std::log10(gain);
+                if (db < -30)
+                   (db = -30);
+                if (db > 6)
+                   (db = 6);
+                double x = xPos(f);
+                double y = yPos(db);
+                if (f > 10)
+                    painter.drawLine(lastX, lastY, x, y);
+                lastX = x;
+                lastY = y;
+            }
+            painter.setPen(textColor);
            }
            painter.drawText(10, 18, "dB");
            painter.drawText(width() - 28, height() - 35, "Hz");  

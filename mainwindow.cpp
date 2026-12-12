@@ -26,6 +26,7 @@
 #include <QPdfWriter>
 #include <QTextDocument>
 #include "sheetview.h"
+#include "graphview.h"
 
 static QLabel *info(const QString &text, const QString &tip) {
     QLabel *label = new QLabel(text + " ⓘ:");
@@ -420,6 +421,11 @@ QWidget *MainWindow::createBoxPage()
     boxlayout->addLayout(boxForm);
     SheetView *sheetView = new SheetView;
     boxlayout->addWidget(sheetView, 1);
+    GraphView *graphView = new GraphView;
+    QHBoxLayout *drawRow = new QHBoxLayout;
+    drawRow->addWidget(sheetView, 1);
+    drawRow->addWidget(graphView, 1);
+    boxlayout->addLayout(drawRow, 1);
     QPushButton *pdfBox = new QPushButton("Export PDF");
     pdfBox->setFixedSize(200, 50);
     boxlayout->addWidget(pdfBox, 0, Qt::AlignHCenter);

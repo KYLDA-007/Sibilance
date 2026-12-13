@@ -71,6 +71,7 @@ MainWindow::MainWindow(QWidget *parent)
     pages->addWidget(createSpeakerPage());
     pages->addWidget(createBoxPage());
     pages->addWidget(createVentedPage());
+    pages->addWidget(createAmpPage());
     setCentralWidget(pages);
     setStyleSheet (
         "QWidget {"
@@ -115,12 +116,16 @@ QWidget *MainWindow::createMainPage()
     QPushButton *vented = new QPushButton("Bass\nreflex");
     vented->setFixedSize(220, 160);
     vented->setObjectName("tile");
+    QPushButton *amp = new QPushButton("Amplifier");
+    amp->setFixedSize(220, 160);
+    amp->setObjectName("tile");
     QGridLayout *grid = new QGridLayout;
     grid->setSpacing(20);
     grid->addWidget(button1, 0, 0);
     grid->addWidget(speakers, 0, 1);
     grid->addWidget(box, 0, 2);
     grid->addWidget(vented, 0, 3);
+    grid->addWidget(amp, 1, 0);
     layout->addWidget(label1);
     layout->addLayout(grid);
     layout->setAlignment(grid, Qt::AlignHCenter);
@@ -137,6 +142,9 @@ QWidget *MainWindow::createMainPage()
     });
     connect(vented, &QPushButton::clicked, this, [this](){
         pages->setCurrentIndex(4);
+    });
+    connect(amp, &QPushButton::clicked, this, [this](){
+        pages->setCurrentIndex(5);
     });
 
     return central;
@@ -724,6 +732,73 @@ QWidget *MainWindow::createVentedPage()
         calculate();
 
     return ventedPage;
+}
+QWidget *MainWindow::createAmpPage()
+{
+    QWidget *ampPage = new QWidget;
+    QLabel *ampTitle = new QLabel("Amplifier");
+    QFont ampFont = ampTitle->font();
+    ampFont.setPointSize(40);
+    ampTitle->setFont(ampFont);
+    ampTitle->setAlignment(Qt::AlignHCenter | Qt::AlignTop);
+    QPushButton *backFromAmp = new QPushButton("back");
+    backFromAmp->setFixedSize(150, 50);
+    QVBoxLayout *ampLayout = new QVBoxLayout(ampPage);
+    ampLayout->addWidget(ampTitle);
+    QDoubleSpinBox *sensEdit = new QDoubleSpinBox;
+    sensEdit->setRange(70, 110);
+    sensEdit->setSuffix(" dB");
+    sensEdit->setValue(88);
+    QDoubleSpinBox *powerEdit = new QDoubleSpinBox;
+    powerEdit->setRange(0.1, 1000);
+    powerEdit->setSuffix(" W");
+    powerEdit->setValue(50);
+    QDoubleSpinBox *impEdit = new QDoubleSpinBox;
+    impEdit->setRange(1, 32);
+    impEdit->setSuffix(" Ω");
+    impEdit->setValue(8);
+    QDoubleSpinBox *distEdit = new QDoubleSpinBox;
+    distEdit->setRange(0.5, 20);
+    distEdit->setSingleStep(0.5);
+    distEdit->setSuffix(" m");
+    distEdit->setValue(2);
+    QLabel *splLabel = new QLabel;
+    QLabel *elecLabel = new QLabel;
+    QFont resultFont = splLabel->font();
+    resultFont.setPointSize(16);
+    splLabel->setFont(resultFont);
+    elecLabel->setFont(resultFont);
+
+    QFormLayout *ampForm = new QFormLayout;
+    ampForm->addRow(info("Sensitivity", "How loud the speaker plays with 1W at 1m.\nYou find it in the speaker datasheet, usually 85-95 dB."), sensEdit);
+    ampForm->addRow(info("Amplifier power", "Power of the amplifier for one speaker, in watts (RMS)."), powerEdit);
+    ampForm->addRow(info("Impedance", "Impedance of the speaker, usually 4 or 8 ohms."), impEdit);
+    ampForm->addRow(info("Distance", "How far you sit form the speaker."), distEdit);
+    ampForm->addRow(info("Max loudness", "How loud one speaker plays at full power\nat your distance."), splLabel);
+    ampForm->addRow(info("Voltage and current", "What the amplifier must give to the speaker at full power."), elecLabel);
+    ampLayout->addLayout(ampForm);
+    ampLayout->addStretch();
+    ampLayout->addWidget(backFromAmp, 0, Qt::AlignHCenter);
+    connect(backFromAmp, &QPushButton::clicked, this, [this](){
+        pages->setCurrentIndex(0);
+    });
+    auto calculate = [sensEdit, powerEdit, impEdit, distEdit, splLabel, elecLabel](){
+        double sens = sensEdit->value();
+        double power = powerEdit->value();
+        double imp = impEdit->value();
+        double dist = distEdit->value();
+        double spl = sens + 10 * std::log10(power) - 20 * std::log10(dist);
+        double volts = std::sqrt(power * imp);
+        double amps = std::sqrt(power / imp);
+        splLabel->setText(QString("%1 dB").arg(spl, 0, 'f', 1));
+        elecLabel->setText(QString("%1 V, %2 A").arg(volts, 0, 'f', 1).arg(amps, 0, 'f', 1));
+    };
+    connect(sensEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+    connect(powerEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+    connect(impEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+    connect(distEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+    calculate();
+    return ampPage;
 }
 QString MainWindow::speakersFilePath() const
 {

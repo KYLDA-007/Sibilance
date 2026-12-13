@@ -40,6 +40,7 @@ private:
     QWidget *createSpeakerPage();
     QWidget *createBoxPage();
     QWidget *createVentedPage();
+    QWidget *createAmpPage();
     QString speakersFilePath() const;
     void saveSpeakers();
     void loadSpeakers();

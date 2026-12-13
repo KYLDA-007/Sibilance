@@ -770,6 +770,8 @@ QWidget *MainWindow::createAmpPage()
     elecLabel->setFont(resultFont);
 
     QFormLayout *ampForm = new QFormLayout;
+    QComboBox *speakerCombo = new QComboBox;
+    ampForm->addRow(info("Speaker", "Pick a speaker from your database to fill in sensitivity and impedance.\nChoose --custom-- to type the values yourself."), speakerCombo);
     ampForm->addRow(info("Sensitivity", "How loud the speaker plays with 1W at 1m.\nYou find it in the speaker datasheet, usually 85-95 dB."), sensEdit);
     ampForm->addRow(info("Amplifier power", "Power of the amplifier for one speaker, in watts (RMS)."), powerEdit);
     ampForm->addRow(info("Impedance", "Impedance of the speaker, usually 4 or 8 ohms."), impEdit);
@@ -798,6 +800,34 @@ QWidget *MainWindow::createAmpPage()
     connect(impEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     connect(distEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     calculate();
+    auto switchToCustom = [speakerCombo]() {
+        speakerCombo->setCurrentIndex(0);
+    };
+    connect(sensEdit, &QDoubleSpinBox::valueChanged, this, switchToCustom);
+    connect(impEdit, &QDoubleSpinBox::valueChanged, this, switchToCustom);
+    connect(pages, &QStackedWidget::currentChanged, this, [=](int index){
+        if (pages->widget(index) != ampPage) {
+            return;
+        }
+        speakerCombo->clear();
+        speakerCombo->addItem("--custom--");
+        for (const Speaker &s : speakerData) {
+            speakerCombo->addItem(s.name);
+        }
+    });
+    connect(speakerCombo, &QComboBox::currentIndexChanged, this, [=](int index){
+        if (index <= 0) {
+            return;
+        }
+        const Speaker &s = speakerData[index - 1];
+        QSignalBlocker blockSens(sensEdit);
+        QSignalBlocker blockImp(impEdit);
+        if (s.sensitivity > 0) {
+            sensEdit->setValue(s.sensitivity);
+        }
+        impEdit->setValue(s.impedance);
+        calculate();
+    });
     return ampPage;
 }
 QString MainWindow::speakersFilePath() const

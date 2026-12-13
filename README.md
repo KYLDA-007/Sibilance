@@ -23,8 +23,8 @@ The main page has tiles for each section. Click a tile to open it and use **back
 
 ### Box calculator (closed box)
 
-![Box calculator](screenshots/readmeBoxCalc.png
-)
+![Box calculator](screenshots/readmeBoxCalc.png)
+
 - **Speaker picker** – choose a speaker from the database and its Fs, Qts and Vas are filled in
 - **Box volume (Vb)** and **resonance in the box (Fc)** from a target Qtc
 - **Box dimensions** – internal and external W × H × D using the golden ratio and wall thickness
@@ -37,7 +37,7 @@ The main page has tiles for each section. Click a tile to open it and use **back
 
 ![Bass reflex calculator](screenshots/readmeBassReflexCalc.png)
 
-- **Port length** - 
+- **Port length** - from the port diameter and number of ports
 - **tooltips** - hover over a label to see what the parameter means
 - **Export PDF** - save the design (speaker, result and box size) as an A4 page for the workshop
 - **frequency responce graph** – shows how the box plays in the bass
@@ -47,7 +47,7 @@ The main page has tiles for each section. Click a tile to open it and use **back
 ![Amplifier](screenshots/readmeAmp.png)
 
 - **Speaker picker** – choose a speaker from the database and its sensitivity and impedance are filled in. When you change a value by hand, the picker switches to *--custom--*
-- **Max loudness** – what the amplifier must give to the speaker at full power
+- **Max loudness** – how loud the speaker play at full power at your distance 
 - **ⓘ tooltips** – explain every parameter
 
 ### Audio player

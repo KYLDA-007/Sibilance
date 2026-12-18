@@ -67,7 +67,6 @@ MainWindow::MainWindow(QWidget *parent)
     loadSpeakers();
    
     pages = new QStackedWidget;
-    pages->addWidget(createMainPage());
     pages->addWidget(createAudioPage());
     pages->addWidget(createSpeakerPage());
     pages->addWidget(createBoxPage());
@@ -75,88 +74,13 @@ MainWindow::MainWindow(QWidget *parent)
     pages->addWidget(createAmpPage());
     pages->addWidget(createCrossoverPage());
     setCentralWidget(pages);
-    setStyleSheet (
-        "QWidget {"
-        " background-color: #1e1e1e;"
-        " color: #e0e0e0;"
-        "}"
-        "QPushButton {"
-        " border-radius: 12px;"
-        " border: 1px solid #5a5a8a;"
-        " padding: 12px;"
-        " font-size: 25px;"
-        "}"
-        "#tile {font-size: 22px; border-radius: 20px; }"
-        "QPushButton:hover {background-color: #60c242;}"
-        "QPushButton:pressed {background-color: #287007;}"
-        "QToolTip {background-color: #2b2b3a; color: #e0e0e0; border: 1px solid #5a5a8a; padding: 6px; font-size: 14px;}"
-    );
+
+    
 }
 
 MainWindow::~MainWindow()
 {
     delete ui;
-}
-QWidget *MainWindow::createMainPage()
-{
-    QLabel *label1 = new QLabel ("Sibilance");                  
-    label1->setAlignment(Qt::AlignTop | Qt::AlignHCenter);
-    QFont font = label1->font();
-    font.setPointSize(70);
-    label1->setFont(font);                                         
-    QPushButton *button1 = new QPushButton("Audio");
-    QWidget *central = new QWidget;
-    QVBoxLayout *layout = new QVBoxLayout(central);
-    QPushButton *speakers = new QPushButton("Speaker\ndatabase");
-    QPushButton *box = new QPushButton("Box\ncalculator");
-    button1->setFixedSize(220, 160);
-    speakers->setFixedSize(220, 160);
-    box->setFixedSize(220, 160);
-    button1->setObjectName("tile");
-    speakers->setObjectName("tile");
-    box->setObjectName("tile");
-    QPushButton *vented = new QPushButton("Bass\nreflex");
-    vented->setFixedSize(220, 160);
-    vented->setObjectName("tile");
-    QPushButton *amp = new QPushButton("Amplifier");
-    amp->setFixedSize(220, 160);
-    amp->setObjectName("tile");
-    QPushButton *cross = new QPushButton("Crossover");
-    cross->setFixedSize(220, 160);
-    cross->setObjectName("tile");
-    QGridLayout *grid = new QGridLayout;
-    grid->setSpacing(20);
-    grid->addWidget(button1, 0, 0);
-    grid->addWidget(speakers, 0, 1);
-    grid->addWidget(box, 0, 2);
-    grid->addWidget(vented, 0, 3);
-    grid->addWidget(amp, 1, 0);
-    grid->addWidget(cross, 1, 1);
-    layout->addWidget(label1);
-    layout->addLayout(grid);
-    layout->setAlignment(grid, Qt::AlignHCenter);
-    layout->addStretch();
-    connect(button1, &QPushButton::clicked, this, [this](){
-        pages->setCurrentIndex(1);
-    });
-
-    connect(speakers, &QPushButton::clicked, this, [this](){
-        pages->setCurrentIndex(2);
-    });
-      connect(box, &QPushButton::clicked, this, [this]() {
-        pages->setCurrentIndex(3);
-    });
-    connect(vented, &QPushButton::clicked, this, [this](){
-        pages->setCurrentIndex(4);
-    });
-    connect(amp, &QPushButton::clicked, this, [this](){
-        pages->setCurrentIndex(5);
-    });
-    connect(cross, &QPushButton::clicked, this, [this](){
-        pages->setCurrentIndex(6);
-    });
-
-    return central;
 }
 QWidget *MainWindow::createAudioPage()
 {

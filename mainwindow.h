@@ -35,7 +35,6 @@ private:
     Ui::MainWindow *ui;
     QStackedWidget *pages;
     QList<Speaker> speakerData;
-    QWidget *createMainPage();
     QWidget *createAudioPage();
     QWidget *createSpeakerPage();
     QWidget *createBoxPage();

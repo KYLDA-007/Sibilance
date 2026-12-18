@@ -19,6 +19,8 @@ qt_add_executable(Sibilance
     panel.h
     graphview.h
     graphview.cpp
+    crossoverview.h
+    crossoverview.cpp
 )
 
 target_link_libraries(Sibilance PRIVATE Qt${QT_VERSION_MAJOR}::Widgets Qt6::Multimedia)

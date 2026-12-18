@@ -27,6 +27,7 @@
 #include <QTextDocument>
 #include "sheetview.h"
 #include "graphview.h"
+#include "crossoverview.h"
 
 static QLabel *info(const QString &text, const QString &tip) {
     QLabel *label = new QLabel(text + " ⓘ:");
@@ -72,6 +73,7 @@ MainWindow::MainWindow(QWidget *parent)
     pages->addWidget(createBoxPage());
     pages->addWidget(createVentedPage());
     pages->addWidget(createAmpPage());
+    pages->addWidget(createCrossoverPage());
     setCentralWidget(pages);
     setStyleSheet (
         "QWidget {"
@@ -119,6 +121,9 @@ QWidget *MainWindow::createMainPage()
     QPushButton *amp = new QPushButton("Amplifier");
     amp->setFixedSize(220, 160);
     amp->setObjectName("tile");
+    QPushButton *cross = new QPushButton("Crossover");
+    cross->setFixedSize(220, 160);
+    cross->setObjectName("tile");
     QGridLayout *grid = new QGridLayout;
     grid->setSpacing(20);
     grid->addWidget(button1, 0, 0);
@@ -126,6 +131,7 @@ QWidget *MainWindow::createMainPage()
     grid->addWidget(box, 0, 2);
     grid->addWidget(vented, 0, 3);
     grid->addWidget(amp, 1, 0);
+    grid->addWidget(cross, 1, 1);
     layout->addWidget(label1);
     layout->addLayout(grid);
     layout->setAlignment(grid, Qt::AlignHCenter);
@@ -145,6 +151,9 @@ QWidget *MainWindow::createMainPage()
     });
     connect(amp, &QPushButton::clicked, this, [this](){
         pages->setCurrentIndex(5);
+    });
+    connect(cross, &QPushButton::clicked, this, [this](){
+        pages->setCurrentIndex(6);
     });
 
     return central;
@@ -830,6 +839,112 @@ QWidget *MainWindow::createAmpPage()
     });
     return ampPage;
 }
+QWidget *MainWindow::createCrossoverPage()
+{
+    QWidget *crossPage = new QWidget;
+    QLabel *crossTitle = new QLabel("Crossover");
+    QFont crossFont = crossTitle->font();
+    crossFont.setPointSize(40);
+    crossTitle->setFont(crossFont);
+    crossTitle->setAlignment(Qt::AlignHCenter | Qt::AlignTop);
+    QPushButton *backFromCross = new QPushButton("back");
+    backFromCross->setFixedSize(150, 50);
+    QVBoxLayout *crossLayout = new QVBoxLayout(crossPage);
+    crossLayout->addWidget(crossTitle);
+
+    QDoubleSpinBox *freqEdit = new QDoubleSpinBox;
+    freqEdit->setRange(100, 10000);
+    freqEdit->setDecimals(0);
+    freqEdit->setSingleStep(100);
+    freqEdit->setSuffix(" Hz");
+    freqEdit->setValue(2500);
+    QDoubleSpinBox *wooferEdit = new QDoubleSpinBox;
+    wooferEdit->setRange(1, 32);
+    wooferEdit->setSuffix(" Ω");
+    wooferEdit->setValue(8);
+    QDoubleSpinBox *tweeterEdit = new QDoubleSpinBox;
+    tweeterEdit->setRange(1, 32);
+    tweeterEdit->setSuffix(" Ω");
+    tweeterEdit->setValue(8);
+    QLabel *coilLabel = new QLabel;
+    QLabel *capLabel = new QLabel;
+    QFont resultFont = coilLabel->font();
+    resultFont.setPointSize(16);
+    coilLabel->setFont(resultFont);
+    capLabel->setFont(resultFont);
+    QFormLayout *crossForm = new QFormLayout;
+    crossForm->addRow(info("Crossover frequency", "Where the sound is split between the woofer and the tweeter.\nUsually 2000-3500 Hz for a two-way speaker."), freqEdit);
+    QComboBox *wooferCombo = new QComboBox;
+    QComboBox *tweeterCombo = new QComboBox;
+    crossForm->addRow(info("Woofer", "Pick a woofer from your database to fill in its impedance.\nChoose --custom-- to type the value yourself."), wooferCombo);
+    crossForm->addRow(info("Woofer impedance", "Impedance of the woofer, usually 4 or 8 ohms."), wooferEdit);
+    crossForm->addRow(info("Tweeter", "Pick a tweeter from your database to fill in its impedance.\nChoose --custom-- to type the value yourself."), tweeterCombo);
+    crossForm->addRow(info("tweeter impedance", "Impedance of the tweeter, usually 4, 6 or 8 ohms."), tweeterEdit);
+    crossForm->addRow(info("woofer coil", "Coil in series with the woofer.\nIt lets the bass throught and stops the high tones."), coilLabel);
+    crossForm->addRow(info("Tweeter capacitor", "Capacitor in series with the tweeter.\nIt lets the high tones through and stops the bass"), capLabel);
+
+    crossLayout->addLayout(crossForm);
+    CrossoverView *crossView = new CrossoverView;
+    crossLayout->addWidget(crossView, 0, Qt::AlignHCenter);
+    crossLayout->addStretch();
+    crossLayout->addWidget(backFromCross, 0, Qt::AlignHCenter);
+    connect(backFromCross, &QPushButton::clicked, this, [this](){
+        pages->setCurrentIndex(0);
+    });
+    auto calculate = [freqEdit, wooferEdit, tweeterEdit, coilLabel, capLabel, crossView]() {
+        double pi = 3.14159;
+        double f = freqEdit->value();
+        double rWoofer = wooferEdit->value();
+        double rTweeter = tweeterEdit->value();
+        double coil = rWoofer / (2 * pi * f) * 1000;
+        double cap = 1 / (2 * pi * f * rTweeter) * 1000000;
+        coilLabel->setText(QString("%1 mH").arg(coil, 0, 'f', 2));
+        capLabel->setText(QString("%1 µF").arg(cap, 0,'f', 1));
+        crossView->setValues(coil, cap);
+    };
+    connect(freqEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+    connect(wooferEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+    connect(tweeterEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+    calculate();
+    connect(wooferEdit, &QDoubleSpinBox::valueChanged, this, [wooferCombo](){
+        wooferCombo->setCurrentIndex(0);
+    });
+    connect(tweeterEdit, &QDoubleSpinBox::valueChanged, this, [tweeterCombo]() {
+        tweeterCombo->setCurrentIndex(0);
+    });
+    connect(pages, &QStackedWidget::currentChanged, this, [=](int index){
+        if (pages->widget(index) != crossPage){
+            return;
+        }
+        wooferCombo->clear();
+        tweeterCombo->clear();
+        wooferCombo->addItem("--custom--");
+        tweeterCombo->addItem("--custom--");
+        for (const Speaker &s : speakerData) {
+            wooferCombo->addItem(s.name);
+            tweeterCombo->addItem(s.name);
+        }
+    });
+    connect(wooferCombo, &QComboBox::currentIndexChanged, this, [=](int index){
+        if (index <= 0) {
+            return;
+        }
+        const Speaker &s = speakerData[index - 1];
+        QSignalBlocker blockWoofer(wooferEdit);
+        wooferEdit->setValue(s.impedance);
+        calculate();
+    });
+    connect(tweeterCombo, &QComboBox::currentIndexChanged, this, [=](int index){
+        if (index <= 0) {
+            return;
+        }
+        const Speaker &s = speakerData[index - 1];
+        QSignalBlocker blockTweeter(tweeterEdit);
+        tweeterEdit->setValue(s.impedance);
+        calculate();
+    });
+    return crossPage;
+    }
 QString MainWindow::speakersFilePath() const
 {
     QString dir = 

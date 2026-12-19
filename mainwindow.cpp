@@ -31,11 +31,26 @@
 #include <QDockWidget>
 #include <QMenuBar>
 #include <QStatusBar>
+#include <QGroupBox>
 
 static QLabel *info(const QString &text, const QString &tip) {
     QLabel *label = new QLabel(text + " ⓘ:");
     label->setToolTip(tip);
     return label;
+}
+static QWidget *pageHeader(const QString &title, const QString &subtitle)
+{
+    QWidget *header = new QWidget;
+    QVBoxLayout *layout = new QVBoxLayout(header);
+    QLabel *titleLabel = new QLabel(title);
+    QFont titleFont = titleLabel->font();
+    titleFont.setPointSizeF(titleFont.pointSizeF() * 1.777);
+    titleLabel->setFont(titleFont);
+    QLabel *subtitleLabel = new QLabel(subtitle);
+    subtitleLabel->setForegroundRole(QPalette::PlaceholderText);
+    layout->addWidget(titleLabel);
+    layout->addWidget(subtitleLabel);
+    return header;
 }
 static QList<Panel> cuttingList(double w, double h, double d, double t) 
 {
@@ -81,9 +96,9 @@ MainWindow::MainWindow(QWidget *parent)
     QListWidget *toolList = new QListWidget;
     toolList->addItem("Closed box");
     toolList->addItem("Bass reflex");
-    toolList->addWidget("Crossover");
-    toolList->addWidget("Amplifier");
-    toolList->addWidget("Speakers");
+    toolList->addItem("Crossover");
+    toolList->addItem("Amplifier");
+    toolList->addItem("Speakers");
     toolList->addItem("Audio player");
     QDockWidget * toolDock = new QDockWidget("Tools");
     toolDock->setObjectName("toolDock");
@@ -795,55 +810,51 @@ QWidget *MainWindow::createAmpPage()
 QWidget *MainWindow::createCrossoverPage()
 {
     QWidget *crossPage = new QWidget;
-    QLabel *crossTitle = new QLabel("Crossover");
-    QFont crossFont = crossTitle->font();
-    crossFont.setPointSize(40);
-    crossTitle->setFont(crossFont);
-    crossTitle->setAlignment(Qt::AlignHCenter | Qt::AlignTop);
-    QPushButton *backFromCross = new QPushButton("back");
-    backFromCross->setFixedSize(150, 50);
     QVBoxLayout *crossLayout = new QVBoxLayout(crossPage);
-    crossLayout->addWidget(crossTitle);
-
+    crossLayout->addWidget(pageHeader("Crossover", "First-order passive crossover for a two-way speaker"));
     QDoubleSpinBox *freqEdit = new QDoubleSpinBox;
     freqEdit->setRange(100, 10000);
     freqEdit->setDecimals(0);
     freqEdit->setSingleStep(100);
     freqEdit->setSuffix(" Hz");
     freqEdit->setValue(2500);
+    QComboBox *wooferCombo = new QComboBox;
     QDoubleSpinBox *wooferEdit = new QDoubleSpinBox;
     wooferEdit->setRange(1, 32);
     wooferEdit->setSuffix(" Ω");
     wooferEdit->setValue(8);
+    QComboBox *tweeterCombo = new QComboBox;
     QDoubleSpinBox *tweeterEdit = new QDoubleSpinBox;
     tweeterEdit->setRange(1, 32);
     tweeterEdit->setSuffix(" Ω");
     tweeterEdit->setValue(8);
+
+    QGroupBox *inputBox = new QGroupBox("Inputs");
+    QFormLayout *inputForm = new QFormLayout(inputBox);
+    inputForm->addRow(info("Frequency", "Where the sound is split between the woofer and the tweeter.\nUsually 2000-3500 Hz for a two-way speaker."), freqEdit);
+    inputForm->addRow(info("Woofer", "Pick a woofer from your database to fill in its impedance.\nChoose --custom-- to type the value youself."), wooferCombo);
+    inputForm->addRow(info("Woofer impedance", "Impedance of the woofer, usually 4 or 8 ohms."), wooferEdit);
+    inputForm->addRow(info("Tweeter", "Pick a tweeter from your database to fill in its impedance.\nChoose --custom-- to type the value yourself."), tweeterCombo);
+    inputForm->addRow(info("Tweeter impedance", "Impedance of the tweeter, usually 4, 6 or 8 ohms"), tweeterEdit);
+
     QLabel *coilLabel = new QLabel;
     QLabel *capLabel = new QLabel;
-    QFont resultFont = coilLabel->font();
-    resultFont.setPointSize(16);
-    coilLabel->setFont(resultFont);
-    capLabel->setFont(resultFont);
-    QFormLayout *crossForm = new QFormLayout;
-    crossForm->addRow(info("Crossover frequency", "Where the sound is split between the woofer and the tweeter.\nUsually 2000-3500 Hz for a two-way speaker."), freqEdit);
-    QComboBox *wooferCombo = new QComboBox;
-    QComboBox *tweeterCombo = new QComboBox;
-    crossForm->addRow(info("Woofer", "Pick a woofer from your database to fill in its impedance.\nChoose --custom-- to type the value yourself."), wooferCombo);
-    crossForm->addRow(info("Woofer impedance", "Impedance of the woofer, usually 4 or 8 ohms."), wooferEdit);
-    crossForm->addRow(info("Tweeter", "Pick a tweeter from your database to fill in its impedance.\nChoose --custom-- to type the value yourself."), tweeterCombo);
-    crossForm->addRow(info("tweeter impedance", "Impedance of the tweeter, usually 4, 6 or 8 ohms."), tweeterEdit);
-    crossForm->addRow(info("woofer coil", "Coil in series with the woofer.\nIt lets the bass throught and stops the high tones."), coilLabel);
-    crossForm->addRow(info("Tweeter capacitor", "Capacitor in series with the tweeter.\nIt lets the high tones through and stops the bass"), capLabel);
-
-    crossLayout->addLayout(crossForm);
     CrossoverView *crossView = new CrossoverView;
-    crossLayout->addWidget(crossView, 0, Qt::AlignHCenter);
+    QGroupBox *resultBox = new QGroupBox("Results");
+    QVBoxLayout *resultLayout = new QVBoxLayout(resultBox);
+    QFormLayout *resultForm = new QFormLayout;
+    resultForm->addRow(info("Woofer coil", "Coil in series with the woofer.\nIt lets the bass throught and stops the high tones."), coilLabel);
+    resultForm->addRow(info("Tweeter capacitor", "Capacitor in series with the tweeter.\nIt lets the high tones through and stops the bass"), capLabel);
+    resultLayout->addLayout(resultForm);
+    resultLayout->addWidget(crossView);
+    resultLayout->addStretch();
+    QHBoxLayout *columns = new QHBoxLayout;
+    columns->addWidget(inputBox, 1);
+    columns->addWidget(resultBox, 1);
+    crossLayout->addLayout(columns);
     crossLayout->addStretch();
-    crossLayout->addWidget(backFromCross, 0, Qt::AlignHCenter);
-    connect(backFromCross, &QPushButton::clicked, this, [this](){
-        pages->setCurrentIndex(0);
-    });
+
+
     auto calculate = [freqEdit, wooferEdit, tweeterEdit, coilLabel, capLabel, crossView]() {
         double pi = 3.14159;
         double f = freqEdit->value();

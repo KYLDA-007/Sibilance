@@ -21,7 +21,7 @@ int main(int argc, char *argv[])
     dark.setColor(QPalette::PlaceholderText, QColor(150, 150, 150));
     dark.setColor(QPalette::Disabled, QPalette::Text, QColor(128, 128, 128));
     dark.setColor(QPalette::Disabled, QPalette::WindowText, QColor(128, 128, 128));
-    dark.setColor(QPalette::Disabled, QPalette::ButtonText, QColor(12á, 128, 128));
+    dark.setColor(QPalette::Disabled, QPalette::ButtonText, QColor(128, 128, 128));
     a.setPalette(dark);
     
 

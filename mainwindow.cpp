@@ -28,6 +28,9 @@
 #include "sheetview.h"
 #include "graphview.h"
 #include "crossoverview.h"
+#include <QDockWidget>
+#include <QMenuBar>
+#include <QStatusBar>
 
 static QLabel *info(const QString &text, const QString &tip) {
     QLabel *label = new QLabel(text + " ⓘ:");
@@ -67,15 +70,41 @@ MainWindow::MainWindow(QWidget *parent)
     loadSpeakers();
    
     pages = new QStackedWidget;
-    pages->addWidget(createAudioPage());
-    pages->addWidget(createSpeakerPage());
     pages->addWidget(createBoxPage());
     pages->addWidget(createVentedPage());
-    pages->addWidget(createAmpPage());
     pages->addWidget(createCrossoverPage());
+    pages->addWidget(createAmpPage());
+    pages->addWidget(createSpeakerPage());
+    pages->addWidget(createAudioPage());
     setCentralWidget(pages);
 
-    
+    QListWidget *toolList = new QListWidget;
+    toolList->addItem("Closed box");
+    toolList->addItem("Bass reflex");
+    toolList->addWidget("Crossover");
+    toolList->addWidget("Amplifier");
+    toolList->addWidget("Speakers");
+    toolList->addItem("Audio player");
+    QDockWidget * toolDock = new QDockWidget("Tools");
+    toolDock->setObjectName("toolDock");
+    toolDock->setWidget(toolList);
+    addDockWidget(Qt::LeftDockWidgetArea, toolDock);
+    connect(toolList, &QListWidget::currentRowChanged, pages, &QStackedWidget::setCurrentIndex);
+    toolList->setCurrentRow(0);
+
+    QMenu *fileMenu = menuBar()->addMenu("File");
+    fileMenu->addAction("Quit", this, &QWidget::close);
+    QMenu *viewMenu = menuBar()->addMenu("View");
+    viewMenu->addAction(toolDock->toggleViewAction());
+    QMenu *helpMenu = menuBar()->addMenu("Help");
+    helpMenu->addAction("About Sibilance", this, [this](){
+        QMessageBox::about(this, "About Sibilance", "Sibilance - DIY audio helper");
+    });
+    if (speakerData.size() == 1) {
+        statusBar()->showMessage("1 speaker in database");
+    } else {
+        statusBar()->showMessage(QString("%1 speakers in database").arg(speakerData.size()));
+    }
 }
 
 MainWindow::~MainWindow()

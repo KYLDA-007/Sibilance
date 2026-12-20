@@ -14,7 +14,7 @@ The main page has tiles for each section. Click a tile to open it and use **back
 
 ### Speaker database
 
-![Speaker database](screenshots/readmeDatabase.png)
+![Speaker database](screenshots/speakerdatabase.png)
 
 - **Add** – create a speaker from the form
 - **Save** – update the selected speaker
@@ -23,7 +23,7 @@ The main page has tiles for each section. Click a tile to open it and use **back
 
 ### Box calculator (closed box)
 
-![Box calculator](screenshots/readmeBoxCalc.png)
+![Box calculator](screenshots/closedbox.png)
 
 - **Speaker picker** – choose a speaker from the database and its Fs, Qts and Vas are filled in
 - **Box volume (Vb)** and **resonance in the box (Fc)** from a target Qtc
@@ -35,7 +35,7 @@ The main page has tiles for each section. Click a tile to open it and use **back
 
 ### Bass reflex calculator 
 
-![Bass reflex calculator](screenshots/readmeBassReflexCalc.png)
+![Bass reflex calculator](screenshots/bassreflex.png)
 
 - **Port length** - from the port diameter and number of ports
 - **tooltips** - hover over a label to see what the parameter means
@@ -44,15 +44,12 @@ The main page has tiles for each section. Click a tile to open it and use **back
 
 ### Amplifier 
 
-![Amplifier](screenshots/readmeAmp.png)
+![Amplifier](screenshots/amplifier.png)
 
 - **Speaker picker** – choose a speaker from the database and its sensitivity and impedance are filled in. When you change a value by hand, the picker switches to *--custom--*
 - **Max loudness** – how loud the speaker play at full power at your distance 
 - **ⓘ tooltips** – explain every parameter
 
-### Audio player
-- **Open** – choose an audio file (mp3, wav, ogg, flac)
-- **Play / Pause** – the button shows up after a file is loaded
 ## How to run
  
 You need Qt 6 (Widgets and Multimedia), CMake and a C++17 compiler.

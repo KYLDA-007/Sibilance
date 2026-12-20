@@ -126,18 +126,12 @@ QWidget *MainWindow::createSpeakerPage()
 {   
 
     QWidget *speakerdatabase = new QWidget;
-    QLabel *titlespeakers = new QLabel("Speakers database");
     QVBoxLayout *layoutspeaker = new QVBoxLayout(speakerdatabase);
-    QPushButton *backfromspeakers = new QPushButton("back");
-    backfromspeakers->setFixedSize(150, 50);
+    layoutspeaker->addWidget(pageHeader("Speakers", "Your speaker database, used by all calculations"));
     QListWidget *speakerList = new QListWidget;
     for (const Speaker &s : speakerData) {
         speakerList->addItem(s.name);
     }
-    QPushButton *addSpeaker = new QPushButton("add");
-    addSpeaker->setFixedSize(150, 50);
-    QPushButton *deleteSpeaker = new QPushButton("delete");
-    deleteSpeaker->setFixedSize(150, 50);
     QLineEdit *nameEdit = new QLineEdit;
     QLineEdit *brandEdit = new QLineEdit;
     QDoubleSpinBox *impedanceEdit = new QDoubleSpinBox;
@@ -159,38 +153,44 @@ QWidget *MainWindow::createSpeakerPage()
     QDoubleSpinBox *vasEdit = new QDoubleSpinBox;
     vasEdit->setRange(0, 1000);
     vasEdit->setSuffix(" l");
-    QFormLayout *form = new QFormLayout;
-    form->addRow("Name:", nameEdit);
-    form->addRow("Brand:", brandEdit);
-    form->addRow("Impedance:", impedanceEdit);
-    form->addRow("Power:", powerEdit);
-    form->addRow("Sensitivity:", sensitivityEdit);
-    form->addRow("Fs:", fsEdit);
-    form->addRow("Qts:", qtsEdit);
-    form->addRow("Vas:", vasEdit);
-     QPushButton *saveSpeaker = new QPushButton("Save");
-    form->addRow(saveSpeaker);
-    QHBoxLayout *row = new QHBoxLayout;
-    row->addWidget(speakerList);
-    row->addLayout(form);
+    QPushButton *addSpeaker = new QPushButton("Add");
+    QPushButton *deleteSpeaker = new QPushButton("Delete");
+    QPushButton *saveSpeaker = new QPushButton("Save");
+
+    QGroupBox *listBox = new QGroupBox("Speakers");
+    QVBoxLayout *listLayout = new QVBoxLayout(listBox);
+    listLayout->addWidget(speakerList, 1);
     QHBoxLayout *buttonsRow = new QHBoxLayout;
     buttonsRow->addWidget(addSpeaker);
     buttonsRow->addWidget(deleteSpeaker);
-    layoutspeaker->addLayout(buttonsRow);
-    layoutspeaker->setAlignment(buttonsRow, Qt::AlignHCenter);
-    layoutspeaker->addLayout(row);
-    titlespeakers->setAlignment(Qt::AlignCenter);
-    layoutspeaker->insertWidget(0, titlespeakers);
-    layoutspeaker->addWidget(backfromspeakers, 0, Qt::AlignBottom | Qt::AlignHCenter);
-    QFont font4 = titlespeakers->font();
-    font4.setPointSize(60);
-    titlespeakers->setFont(font4);
-  
+    buttonsRow->addStretch();
+    listLayout->addLayout(buttonsRow);
 
-    
-     connect(backfromspeakers, &QPushButton::clicked, this, [this](){
-        pages->setCurrentIndex(0);    
-    });  
+    QGroupBox *generalBox = new QGroupBox("General");
+    QFormLayout *generalForm = new QFormLayout(generalBox);
+    generalForm->addRow("Name", nameEdit);
+    generalForm->addRow("Brand",brandEdit);
+    generalForm->addRow("Impedance", impedanceEdit);
+    generalForm->addRow("Power", powerEdit);
+    generalForm->addRow("Sensitivity", sensitivityEdit);
+
+    QGroupBox *tsBox = new QGroupBox("Thiele-Small parameters");
+    QFormLayout *tsForm = new QFormLayout(tsBox);
+    tsForm->addRow("Fs", fsEdit);
+    tsForm->addRow("Qts", qtsEdit);
+    tsForm->addRow("Vas", vasEdit);
+
+    QVBoxLayout *detailColumn = new QVBoxLayout;
+    detailColumn->addWidget(generalBox);
+    detailColumn->addWidget(tsBox);
+    detailColumn->addWidget(saveSpeaker, 0, Qt::AlignRight);
+    detailColumn->addStretch();
+
+    QHBoxLayout *columns = new QHBoxLayout;
+    columns->addWidget(listBox, 1);
+    columns->addLayout(detailColumn, 1);
+    layoutspeaker->addLayout(columns, 1);
+
     connect(addSpeaker, &QPushButton::clicked, this,
         [=](){
         Speaker s;

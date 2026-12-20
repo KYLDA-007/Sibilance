@@ -72,5 +72,7 @@ cmake --build build
  
 ## Planned
 
-- Passive crossover
-- Saved box designs
+- L-pad and second-order crossover
+- Saved box designs 
+- Room models - calculate the bass resonances of your room from its size
+- Bandpass box - a new box type next to closed box and bass reflex 

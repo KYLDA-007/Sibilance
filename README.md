@@ -1,14 +1,12 @@
 # Sibilance
  
-A desktop app for DIY audio, written in C++ with Qt. It helps with speakers and speaker boxes and has a simple audio player.
+A desktop app for DIY audio, written in C++ with Qt. It helps with speakers and speaker boxes.
  
 This is my first C++ project. I'm learning Qt and C++ while building it.
  
 ## Usage
- 
- ![Main page with tiles](screenshots/readmeMain.png)
 
-The main page has tiles for each section. Click a tile to open it and use **back** to return.
+Everything is in one window. Pick a tool in the **Tools** panel on the left and the page opens on the right. The panel can be moved, floated or hidden (**View → Tools**).
  
 ## Features
 
@@ -50,6 +48,12 @@ The main page has tiles for each section. Click a tile to open it and use **back
 - **Max loudness** – how loud the speaker play at full power at your distance 
 - **ⓘ tooltips** – explain every parameter
 
+### Crossover
+
+![Crossover](screenshots/crossover.png)
+
+- **Speaker picker** - fills in the impedance of the woofer and the tweeter from the database.
+- **Schematic** - shows the circurit with the calculated values
 ## How to run
  
 You need Qt 6 (Widgets and Multimedia), CMake and a C++17 compiler.

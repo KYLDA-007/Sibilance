@@ -656,15 +656,8 @@ QWidget *MainWindow::createVentedPage()
 QWidget *MainWindow::createAmpPage()
 {
     QWidget *ampPage = new QWidget;
-    QLabel *ampTitle = new QLabel("Amplifier");
-    QFont ampFont = ampTitle->font();
-    ampFont.setPointSize(40);
-    ampTitle->setFont(ampFont);
-    ampTitle->setAlignment(Qt::AlignHCenter | Qt::AlignTop);
-    QPushButton *backFromAmp = new QPushButton("back");
-    backFromAmp->setFixedSize(150, 50);
     QVBoxLayout *ampLayout = new QVBoxLayout(ampPage);
-    ampLayout->addWidget(ampTitle);
+    ampLayout->addWidget(pageHeader("Amplifier", "Loudness, voltage and current at full power"));
     QDoubleSpinBox *sensEdit = new QDoubleSpinBox;
     sensEdit->setRange(70, 110);
     sensEdit->setSuffix(" dB");
@@ -684,26 +677,40 @@ QWidget *MainWindow::createAmpPage()
     distEdit->setValue(2);
     QLabel *splLabel = new QLabel;
     QLabel *elecLabel = new QLabel;
-    QFont resultFont = splLabel->font();
-    resultFont.setPointSize(16);
-    splLabel->setFont(resultFont);
-    elecLabel->setFont(resultFont);
-
-    QFormLayout *ampForm = new QFormLayout;
+    
     QComboBox *speakerCombo = new QComboBox;
-    ampForm->addRow(info("Speaker", "Pick a speaker from your database to fill in sensitivity and impedance.\nChoose --custom-- to type the values yourself."), speakerCombo);
-    ampForm->addRow(info("Sensitivity", "How loud the speaker plays with 1W at 1m.\nYou find it in the speaker datasheet, usually 85-95 dB."), sensEdit);
-    ampForm->addRow(info("Amplifier power", "Power of the amplifier for one speaker, in watts (RMS)."), powerEdit);
-    ampForm->addRow(info("Impedance", "Impedance of the speaker, usually 4 or 8 ohms."), impEdit);
-    ampForm->addRow(info("Distance", "How far you sit form the speaker."), distEdit);
-    ampForm->addRow(info("Max loudness", "How loud one speaker plays at full power\nat your distance."), splLabel);
-    ampForm->addRow(info("Voltage and current", "What the amplifier must give to the speaker at full power."), elecLabel);
-    ampLayout->addLayout(ampForm);
-    ampLayout->addStretch();
-    ampLayout->addWidget(backFromAmp, 0, Qt::AlignHCenter);
-    connect(backFromAmp, &QPushButton::clicked, this, [this](){
-        pages->setCurrentIndex(0);
-    });
+    QGroupBox *speakerBox = new QGroupBox("Speaker");
+    QFormLayout *speakerForm = new QFormLayout(speakerBox);
+    speakerForm->addRow(info("Speaker", "Pick a speaker from your database to fill in sensitivity and impedance.\nChoose --custom-- to type values yourself."), speakerCombo);
+    speakerForm->addRow(info("Sensitivity", "How loud the speaker plays with 1W at 1m.\nYou find it in the speaker datasheet, usually 85-95 dB."), sensEdit);
+    speakerForm->addRow(info("Impedance", "Impedance of the speaker, usually 4 or 8 ohms."), impEdit);
+
+    QGroupBox *setupBox = new QGroupBox("Amplifier");
+    QFormLayout *setupForm = new QFormLayout(setupBox);
+    setupForm->addRow(info("Amplifier power", "Power of the amplifier for one speaker, in watts (RMS)."), powerEdit);
+    setupForm->addRow(info("Distance", "How far you sit from the speaker."), distEdit);
+
+    QVBoxLayout *inputColumn = new QVBoxLayout;
+    inputColumn->addWidget(speakerBox);
+    inputColumn->addWidget(setupBox);
+    inputColumn->addStretch();
+
+    QGroupBox *resultBox = new QGroupBox("Results");
+    QFormLayout *resultForm = new QFormLayout(resultBox);
+    resultForm->addRow(info("Max loudness", "How loud one speaker plays at full power\nat your distance."), splLabel);
+    resultForm->addRow(info("Voltage and current", "What the amplifier must give to the speaker at full power."), elecLabel);
+
+
+
+    QVBoxLayout *resultColumn = new QVBoxLayout;
+    resultColumn->addWidget(resultBox);
+    resultColumn->addStretch();
+
+    QHBoxLayout *columns = new QHBoxLayout;
+    columns->addLayout(inputColumn, 1);
+    columns->addLayout(resultColumn, 1);
+    ampLayout->addLayout(columns, 1);
+
     auto calculate = [sensEdit, powerEdit, impEdit, distEdit, splLabel, elecLabel](){
         double sens = sensEdit->value();
         double power = powerEdit->value();

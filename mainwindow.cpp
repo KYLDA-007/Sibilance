@@ -570,15 +570,8 @@ QWidget *MainWindow::createBoxPage()
 QWidget *MainWindow::createVentedPage()
 {
     QWidget *ventedPage = new QWidget;
-    QLabel *ventedTitle = new QLabel("Bass reflex calculator");
-    QFont ventedFont = ventedTitle->font();
-    ventedFont.setPointSize(40);
-    ventedTitle->setFont(ventedFont);
-    ventedTitle->setAlignment(Qt::AlignHCenter | Qt::AlignTop);
-    QPushButton *backFromVented = new QPushButton("back");
-    backFromVented->setFixedSize(150,50);
     QVBoxLayout *ventedLayout = new QVBoxLayout(ventedPage);
-    ventedLayout->addWidget(ventedTitle);
+    ventedLayout->addWidget(pageHeader("Bass reflex", "Vented box volume, port length and box size"));
     QComboBox *speakerCombo = new QComboBox;
     QDoubleSpinBox *fsEdit = new QDoubleSpinBox;
     fsEdit->setRange(0, 500);
@@ -601,34 +594,41 @@ QWidget *MainWindow::createVentedPage()
     wallEdit->setSuffix(" mm");
     wallEdit->setValue(18);
     QLabel *resultLabel = new QLabel;
-    QFont resultFont = resultLabel->font();
-    resultFont.setPointSize(16);
-    resultLabel->setFont(resultFont);
     QLabel *portLabel = new QLabel;
-    portLabel->setFont(resultFont);
     QLabel *sizeLabel = new QLabel;
-    sizeLabel->setFont(resultFont);
 
-    QFormLayout *ventForm = new QFormLayout;
-    ventForm->addRow(info("Speaker", "Pick a speaker from your database to fill in Fs, Qts and Vas.\nChoose --custom-- to type the values yourself."), speakerCombo);
-    ventForm->addRow(info("Fs", "Resonance frequency of the speaker in free air.\nyou find it in the apeaker datasheet."), fsEdit);
-    ventForm->addRow(info("Qts", "Total Q factor - how much the speaker resonance is damped.\nBass reflex works best with Qts between 0.2 and 0.5."), qtsEdit);
-    ventForm->addRow(info("Vas", "Equivalent volume - air volume as stiff as the speaker suspension.\nBigger Vas needs a bigger box."), vasEdit);
-    ventForm->addRow(info("Port diameter", "Inner diameter of the port tube.\nBigger diameter = less air noise, but a longer port."), portEdit);
-    ventForm->addRow(info("Number of ports", "More ports = more air area and less noise,\nbut every port must be longer."), portCountEdit);
-    ventForm->addRow(info("Wall thickness", "Thickness of the boards, usually 18 mm MDF.\nUsed only for the outside size."), wallEdit);
-    ventForm->addRow(info("Result", "Volume - air volume inside the box.\nFb - frequency the port is tuned to.\nF3 - where the bass drops by 3 dB (how low the box plays)."), resultLabel);
-    ventForm->addRow(info("Port", "How long each port tube must be.\nIt has to fit inside the box."),portLabel);
-    ventForm->addRow(info("Box size (W x H x D)", "Golden ratio box 0.618 : 1 : 1.618.\nInside = air space, Outside = with the walls."), sizeLabel);
-    ventedLayout->addLayout(ventForm);
+    QGroupBox *speakerBox = new QGroupBox("Speaker");
+    QFormLayout *speakerForm = new QFormLayout(speakerBox);
+    speakerForm->addRow(info("Speaker", "Pick a speaker from your database to fill in Fs, Qts and Vas.\nChoose --custom-- to type the values yourself"), speakerCombo);
+    speakerForm->addRow(info("Fs", "Resonance frequency of the speaker in free air.\nYou find it in the speaker datasheet."), fsEdit);
+    speakerForm->addRow(info("Qts", "Total Q factor - how much the speaker resonance is damped.\nBass reflex works best with Qts between 0.2 and 0.5."), qtsEdit);
+    speakerForm->addRow(info("Vas", "Equivalent volume - air volume as stiff as the speaker suspension.\nBigger Vas needs a bigger box."), vasEdit);
+    QGroupBox *designBox = new QGroupBox("Box");
+    QFormLayout *designForm = new QFormLayout(designBox);
+    designForm->addRow(info("Port diameter", "Inner diameter of the port tube.\nBigger diameter = less air noise, but a longer port."), portEdit);
+    designForm->addRow(info("Number of ports", "More ports = more air area and less noise,\nbut every port must be longer."), portCountEdit);
+    designForm->addRow(info("Wall thickness", "Thickness of the boards, usually 18 mm MDF.\nUsed only for the outside size."), wallEdit);
+
+    QVBoxLayout *inputColumn = new QVBoxLayout;
+    inputColumn->addWidget(speakerBox);
+    inputColumn->addWidget(designBox);
+    inputColumn->addStretch();
+
     GraphView *graphView = new GraphView;
-    ventedLayout->addWidget(graphView, 1);
-    
-    ventedLayout->addStretch();
-    ventedLayout->addWidget(backFromVented, 0, Qt::AlignHCenter);
-    connect(backFromVented, &QPushButton::clicked, this, [this](){
-        pages->setCurrentIndex(0);
-    });
+    QGroupBox *resultBox = new QGroupBox("Results");
+    QVBoxLayout *resultLayout = new QVBoxLayout(resultBox);
+    QFormLayout *resultForm = new QFormLayout;
+    resultForm->addRow(info("Result", "Volume - air volume inside the box.\nFb - frequency the port in tuned to.\nF3 - where the bass drops by 3 dB (how low the box plays)."), resultLabel);
+    resultForm->addRow(info("Port", "How long each port tube must be.\nIt has to fit inside the box."), portLabel);
+    resultForm->addRow(info("Box size (W x H x D)", "Golden ratio box 0.618 : 1 : 1.618.\nInside = air space, Outside = with the walls."), sizeLabel);
+    resultLayout->addLayout(resultForm);
+    resultLayout->addWidget(graphView, 1);
+
+    QHBoxLayout *columns = new QHBoxLayout;
+    columns->addLayout(inputColumn, 1);
+    columns->addWidget(resultBox, 2);
+    ventedLayout->addLayout(columns, 1);
+
     connect(pages, &QStackedWidget::currentChanged, this, [=] (int index){
         if (pages->widget(index) != ventedPage){
             return;

@@ -32,6 +32,7 @@
 #include <QMenuBar>
 #include <QStatusBar>
 #include <QGroupBox>
+#include <QTabWidget>
 
 static QLabel *info(const QString &text, const QString &tip) {
     QLabel *label = new QLabel(text + " ⓘ:");
@@ -334,15 +335,9 @@ QWidget *MainWindow::createSpeakerPage()
 QWidget *MainWindow::createBoxPage()
 {
     QWidget *boxPage = new QWidget;
-    QLabel *boxcalc = new QLabel("Box calculator");
-    QPushButton *backfrombox = new QPushButton("back");
-    backfrombox->setFixedSize(150, 50);
-    QFont boxfont = boxcalc->font();
-    boxfont.setPointSize(40);
-    boxcalc->setFont(boxfont);
-    boxcalc->setAlignment(Qt::AlignHCenter | Qt::AlignTop);
-    QVBoxLayout *boxlayout = new QVBoxLayout(boxPage);
-    boxlayout->addWidget(boxcalc);
+    QVBoxLayout *boxLayout = new QVBoxLayout(boxPage);
+    boxLayout->addWidget(pageHeader("Closed box", "Sealed box volume, size and cutting list"));
+    QComboBox *speakerCombo = new QComboBox;
     QDoubleSpinBox *fsEdit = new QDoubleSpinBox;
     fsEdit->setRange(0, 500);
     fsEdit->setSuffix(" Hz");
@@ -381,43 +376,57 @@ QWidget *MainWindow::createBoxPage()
     sheetRow->addWidget(sheetWEdit, 1);
     sheetRow->addWidget(new QLabel("x"));
     sheetRow->addWidget(sheetHEdit, 1);
+
+    QGroupBox *speakerBox = new QGroupBox("Speaker");
+    QFormLayout *speakerForm = new QFormLayout(speakerBox);
+    speakerForm->addRow(info("Speakers", "Pick a speaker from your database to fill in Fs, Qts and Vas.\nChoose --custom-- to type the values youself."), speakerCombo);
+    speakerForm->addRow(info("Fs", "Resonance frequency of the speaker in free air.\nYou find it in the speaker datasheet."), fsEdit);
+    speakerForm->addRow(info("Qts", "Total Q factor - how much the speaker resonance is damped.\nYou find it in the speaker datasheet."), qtsEdit);
+    speakerForm->addRow(info("Vas", "Equivalent volume - air volume as stiff as the speaker suspension.\nBigger Vas needs a bigger box."), vasEdit);
+
+    QGroupBox *designBox = new QGroupBox("Box");
+    QFormLayout *designForm = new QFormLayout(designBox);
+    designForm->addRow(info("Target Qtc", "Q of the apeaker inside the box - how the bass will sound:\n0.5 = tight dry bass, big box\n0.707 = flat deep, the usual choice\n1.0+ = punchy bass with peak, small box\nQtc must be bigger than Qts."), qtcEdit);
+    designForm->addRow(info("Wall thickness", "Thickness of the boards, usually 18 mm MDF.\nUsed only for the outside size."), wallEdit);
+
+    QGroupBox *sheetBox = new QGroupBox("Sheet");
+    QFormLayout *sheetForm = new QFormLayout(sheetBox);
+    sheetForm->addRow(info("Size (W x H)", "Size of the board you buy, in mm.\nThe cutting plan folows these values."), sheetRow);
+    sheetForm->addRow(info("Saw kerf", "Width of the saw blade cut.\nThis much wood is lost with every cut, usually 3-4mm."), kerfEdit);
+
+    QVBoxLayout *inputColumn = new QVBoxLayout;
+    inputColumn->addWidget(speakerBox);
+    inputColumn->addWidget(designBox);
+    inputColumn->addWidget(sheetBox);
+    inputColumn->addStretch();
+
     QLabel *resultLabel = new QLabel;
     QLabel *sizeLabel = new QLabel;
     QLabel *cutLabel = new QLabel;
-    QComboBox *speakerCombo = new QComboBox;
-    QFormLayout *boxForm = new QFormLayout;
-    boxForm->addRow(info("Speaker", "Pick a speaker from your database to fill in Fs, Qts and Vas.\nChoose --custom-- to type the values yourself."), speakerCombo);
-    boxForm->addRow(info("Fs", "Resonance frequency of the speaker in free air.\nYou find it in the speaker datasheet."), fsEdit);
-    boxForm->addRow(info("Qts", "Total Q factor - how much the speaker resonance is damped.\nYou find it in the speaker datasheet."), qtsEdit);
-    boxForm->addRow(info("Vas", "Equivalent volume - air volume as stiff as the speaker suspension.\nBigger Vas needs a bigger box."), vasEdit);
-    boxForm->addRow(info("Target Qtc", "Q of the speaker inside the box - how the bass will sound:\n0.5 = tight dry bass, big box\n0.707 = flat deep, the usual choice\n1.0+ = punchy bass with peak, small box\nQtc must be bigger than Qts."), qtcEdit);
-    boxForm->addRow(info("Wall thickness", "Thickness of the boards, usually 18 mm MDF.\nUsed only for the outside size."), wallEdit);
-    boxForm->addRow(info("Result", "Volume - air volume inside the box.\nFc - resonance of the speaker in the box.\nF3 - where the bass drops by 3 dB (how low the box plays)."), resultLabel);
-    boxForm->addRow(info("Box size (W x H x D)", "Golden ratio box 0.618 : 1 : 1.618.\nInside = air space, Outside = with the walls."), sizeLabel);
-    boxForm->addRow(info("Cutting list", "Boards to cut, in mm.\nFront and back cover the whole box, sides go between them,\ntop and bottom fit between the sides .\nHoles for the speaker are not included."), cutLabel);
-    boxForm->addRow(info("Sheet size (W x H)", "Size of the board you buy, in mm.\nThe drawing below follows these values."),sheetRow);
-    boxForm->addRow(info("Saw kerf", "Width of the saw blade cut.\nThis much wood is lost with every cut, usually 3-4 mm."), kerfEdit);
-
-    QFont resultFont = resultLabel->font();
-    resultFont.setPointSize(16);
-    resultLabel->setFont(resultFont);
-    sizeLabel->setFont(resultFont);
-    cutLabel->setFont(resultFont);
-    boxlayout->addLayout(boxForm);
     SheetView *sheetView = new SheetView;
     GraphView *graphView = new GraphView;
-    QHBoxLayout *drawRow = new QHBoxLayout;
-    drawRow->addWidget(sheetView, 1);
-    drawRow->addWidget(graphView, 1);
-    boxlayout->addLayout(drawRow, 1);
-    QPushButton *pdfBox = new QPushButton("Export PDF");
-    pdfBox->setFixedSize(200, 50);
-    boxlayout->addWidget(pdfBox, 0, Qt::AlignHCenter);
-    boxlayout->addStretch();
-    boxlayout->addWidget(backfrombox, 0, Qt::AlignHCenter);
-    connect(backfrombox, &QPushButton::clicked, this, [this](){
-        pages->setCurrentIndex(0);
-    });
+    QTabWidget *drawTabs = new QTabWidget;
+    drawTabs->addTab(graphView, "Frequency responce");
+    drawTabs->addTab(sheetView, "Cutting plan");
+    QPushButton *pdfBox = new QPushButton("Export PDF...");
+
+    QGroupBox *resultBox = new QGroupBox("Results");
+    QVBoxLayout *resultLayout = new QVBoxLayout(resultBox);
+    QFormLayout *resultForm = new QFormLayout;
+    resultForm->addRow(info("Result", "Volume - air volume inside the box.\nFc - responce of the apeaker in the box.\nF3 - where the bass drops by 3 dB (how low the box plays)."), resultLabel);
+    resultForm->addRow(info("Box size (W x H x D)", "Golden ratio box 0.618 : 1 : 1.618.\nInside = air space, Outside = with the walls."), sizeLabel);
+    resultForm->addRow(info("Cutting list", "Boards to cut, in mm.\nFront and back cover the whole box, sides go between them,\ntop and bottom fit between the sides.\nHoles for the speaker are not included."), cutLabel);
+
+    resultLayout->addLayout(resultForm);
+    resultLayout->addWidget(drawTabs, 1);
+    resultLayout->addWidget(pdfBox, 0, Qt::AlignRight);
+
+    QHBoxLayout *columns = new QHBoxLayout;
+    columns->addLayout(inputColumn, 1);
+    columns->addWidget(resultBox, 2);
+    boxLayout->addLayout(columns, 1);
+
+
     auto calculate = [fsEdit, qtsEdit, vasEdit, qtcEdit, wallEdit, resultLabel, sizeLabel, cutLabel, sheetView, graphView]() {
         double fs = fsEdit->value();
         double qts = qtsEdit->value();

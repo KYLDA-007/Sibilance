@@ -75,6 +75,16 @@ static QString panelsText(const QList<Panel> &panels)
     }
     return text.trimmed();
 }
+static QString roomModes(double size)
+{
+    QString text;
+    for (int n = 1; n <= 4; n++) {
+        double f = n * 343 / (2 * size);
+        text += QString("%1 Hz, ").arg(f, 0, 'f', 0);
+    }
+    text.chop(2);
+    return text;
+}
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
@@ -87,6 +97,7 @@ MainWindow::MainWindow(QWidget *parent)
     pages->addWidget(createVentedPage());
     pages->addWidget(createCrossoverPage());
     pages->addWidget(createAmpPage());
+    pages->addWidget(createRoomPage());
     pages->addWidget(createSpeakerPage());
     setCentralWidget(pages);
 
@@ -95,6 +106,7 @@ MainWindow::MainWindow(QWidget *parent)
     toolList->addItem("Bass reflex");
     toolList->addItem("Crossover");
     toolList->addItem("Amplifier");
+    toolList->addItem("Room modes");
     toolList->addItem("Speakers");
     QDockWidget * toolDock = new QDockWidget("Tools");
     toolDock->setObjectName("toolDock");
@@ -937,4 +949,58 @@ void MainWindow::loadSpeakers()
         s.vas = obj["vas"].toDouble();
         speakerData.append(s);
     }
+}
+QWidget *MainWindow::createRoomPage()
+{
+    QWidget *roomPage = new QWidget;
+    QVBoxLayout *roomLayout = new QVBoxLayout(roomPage);
+    roomLayout->addWidget(pageHeader("Room modes", "Bass resonances of your listening room"));
+
+    QDoubleSpinBox *lengthEdit = new QDoubleSpinBox;
+    lengthEdit->setRange(1, 30);
+    lengthEdit->setSingleStep(0.1);
+    lengthEdit->setSuffix(" m");
+    lengthEdit->setValue(5);
+    QDoubleSpinBox *widthEdit = new QDoubleSpinBox;
+    widthEdit->setRange(1, 30);
+    widthEdit->setSingleStep(0.1);
+    widthEdit->setSuffix(" m");
+    widthEdit->setValue(4);
+    QDoubleSpinBox *heightEdit = new QDoubleSpinBox;
+    heightEdit->setRange(1, 10);
+    heightEdit->setSingleStep(0.1);
+    heightEdit->setSuffix(" m");
+    heightEdit->setValue(2.6);
+
+    QGroupBox *roomBox = new QGroupBox("Room");
+    QFormLayout *roomForm = new QFormLayout(roomBox);
+    roomForm->addRow(info("Length", "Longest side of the room, wall to wall."), lengthEdit);
+    roomForm->addRow(info("Width", "Shorter side of the room, wall to wall."), widthEdit);
+    roomForm->addRow(info("Height", "Floor to ceiling."), heightEdit);
+
+    QLabel *lengthLabel = new QLabel;
+    QLabel *widthLabel = new QLabel;
+    QLabel *heightLabel = new QLabel;
+    QGroupBox *resultBox = new QGroupBox("Results");
+    QFormLayout *resultForm = new QFormLayout(resultBox);
+    resultForm->addRow(info("Length modes", "AT these frequencies the bass is much louder in some places\nof the room and almost gone in others."), lengthLabel);
+    resultForm->addRow(info("Width modes", "Modes between the side walls."), widthLabel);
+    resultForm->addRow(info("Height modes","Modes between the floor and the ceiling."), heightLabel);
+
+    QHBoxLayout *columns = new QHBoxLayout;
+    columns->addWidget(roomBox, 1);
+    columns->addWidget(resultBox, 1);
+    roomLayout->addLayout(columns);
+    roomLayout->addStretch();
+
+    auto calculate = [=]() {
+        lengthLabel->setText(roomModes(lengthEdit->value()));
+        widthLabel->setText(roomModes(widthEdit->value()));
+        heightLabel->setText(roomModes(heightEdit->value()));
+    };
+    connect(lengthEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+    connect(widthEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+    connect(heightEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+    calculate();
+    return roomPage;
 }

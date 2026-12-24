@@ -40,6 +40,7 @@ private:
     QWidget *createVentedPage();
     QWidget *createAmpPage();
     QWidget *createCrossoverPage();
+    QWidget *createRoomPage();
     QString speakersFilePath() const;
     void saveSpeakers();
     void loadSpeakers();

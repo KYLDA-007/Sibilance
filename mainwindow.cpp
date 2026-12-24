@@ -778,6 +778,12 @@ QWidget *MainWindow::createCrossoverPage()
     tweeterEdit->setRange(1, 32);
     tweeterEdit->setSuffix(" Ω");
     tweeterEdit->setValue(8);
+    QDoubleSpinBox *tweeterFsEdit = new QDoubleSpinBox;
+    tweeterFsEdit->setRange(0, 5000);
+    tweeterFsEdit->setDecimals(0);
+    tweeterFsEdit->setSingleStep(50);
+    tweeterFsEdit->setSuffix(" Hz");
+    tweeterFsEdit->setSpecialValueText("unknown");
 
     QGroupBox *inputBox = new QGroupBox("Inputs");
     QFormLayout *inputForm = new QFormLayout(inputBox);
@@ -786,15 +792,18 @@ QWidget *MainWindow::createCrossoverPage()
     inputForm->addRow(info("Woofer impedance", "Impedance of the woofer, usually 4 or 8 ohms."), wooferEdit);
     inputForm->addRow(info("Tweeter", "Pick a tweeter from your database to fill in its impedance.\nChoose --custom-- to type the value yourself."), tweeterCombo);
     inputForm->addRow(info("Tweeter impedance", "Impedance of the tweeter, usually 4, 6 or 8 ohms"), tweeterEdit);
-
+    inputForm->addRow(info("Tweeter Fs", "Resonance frequency of the tweeter.\nYou find it in the tweeter datasheet, usually 500-1500 Hz."), tweeterFsEdit);
     QLabel *coilLabel = new QLabel;
     QLabel *capLabel = new QLabel;
+    QLabel *warnLabel = new QLabel;
+    warnLabel->setWordWrap(true);
     CrossoverView *crossView = new CrossoverView;
     QGroupBox *resultBox = new QGroupBox("Results");
     QVBoxLayout *resultLayout = new QVBoxLayout(resultBox);
     QFormLayout *resultForm = new QFormLayout;
     resultForm->addRow(info("Woofer coil", "Coil in series with the woofer.\nIt lets the bass throught and stops the high tones."), coilLabel);
     resultForm->addRow(info("Tweeter capacitor", "Capacitor in series with the tweeter.\nIt lets the high tones through and stops the bass"), capLabel);
+    resultForm->addRow(info("Tweeter check", "The crossover frequency must be at least 2 x the tweeter Fs.\nCloser to Fs the tweeter moves too much and can be damaged.\nFor a first-order crossover 3 x Fs is safer."), warnLabel);
     resultLayout->addLayout(resultForm);
     resultLayout->addWidget(crossView);
     resultLayout->addStretch();
@@ -805,7 +814,7 @@ QWidget *MainWindow::createCrossoverPage()
     crossLayout->addStretch();
 
 
-    auto calculate = [freqEdit, wooferEdit, tweeterEdit, coilLabel, capLabel, crossView]() {
+    auto calculate = [freqEdit, wooferEdit, tweeterEdit, coilLabel, capLabel, crossView, tweeterFsEdit, warnLabel]() {
         double pi = 3.14159;
         double f = freqEdit->value();
         double rWoofer = wooferEdit->value();
@@ -815,15 +824,30 @@ QWidget *MainWindow::createCrossoverPage()
         coilLabel->setText(QString("%1 mH").arg(coil, 0, 'f', 2));
         capLabel->setText(QString("%1 µF").arg(cap, 0,'f', 1));
         crossView->setValues(coil, cap);
+        double fsTweeter = tweeterFsEdit->value();
+        if (fsTweeter <= 0) {
+            warnLabel->setText("Fill in the tweeter Fs to check it.");
+        } else if (f < 2 * fsTweeter) {
+            warnLabel->setText(QString("⚠ Too low! Use at least %1 Hz (2 x Fs), or the tweeter can be damaged.").arg(2 * fsTweeter, 0, 'f', 0));
+        } else if (f < 3 * fsTweeter) {
+            warnLabel->setText(QString("OK, but %1 Hz (3 x Fs) is safer for a first-order crossover.").arg(3 * fsTweeter, 0, 'f', 0));
+        } else {
+            warnLabel->setText("OK - the tweeter is safe");
+        }
+
     };
     connect(freqEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     connect(wooferEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+    connect(tweeterFsEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     connect(tweeterEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     calculate();
     connect(wooferEdit, &QDoubleSpinBox::valueChanged, this, [wooferCombo](){
         wooferCombo->setCurrentIndex(0);
     });
     connect(tweeterEdit, &QDoubleSpinBox::valueChanged, this, [tweeterCombo]() {
+        tweeterCombo->setCurrentIndex(0);
+    });
+    connect(tweeterFsEdit, &QDoubleSpinBox::valueChanged, this, [tweeterCombo](){
         tweeterCombo->setCurrentIndex(0);
     });
     connect(pages, &QStackedWidget::currentChanged, this, [=](int index){
@@ -854,7 +878,9 @@ QWidget *MainWindow::createCrossoverPage()
         }
         const Speaker &s = speakerData[index - 1];
         QSignalBlocker blockTweeter(tweeterEdit);
+        QSignalBlocker blockTweeterFs(tweeterFsEdit);
         tweeterEdit->setValue(s.impedance);
+        tweeterFsEdit->setValue(s.fs);
         calculate();
     });
     return crossPage;

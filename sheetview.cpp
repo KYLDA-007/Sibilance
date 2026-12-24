@@ -55,7 +55,9 @@ void SheetView::paintEvent(QPaintEvent *)
             missing++;
             continue;
         }
-        painter.drawRect(QRectF(sheet.left() + x * scale, sheet.top() + y * scale, p.width *scale, p.height * scale));
+        QRectF rect(sheet.left() + x * scale, sheet.top() + y * scale, p.width * scale, p.height * scale);
+        painter.drawRect(rect);
+        painter.drawText(rect, Qt::AlignCenter, QString("%1\n%2 x %3").arg(p.name).arg(p.width, 0, 'f', 0).arg(p.height, 0, 'f', 0));
         x += p.width + kerf;
         rowHeight = qMax(rowHeight, p.height);
     }

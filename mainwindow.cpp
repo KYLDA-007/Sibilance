@@ -991,6 +991,7 @@ QWidget *MainWindow::createRoomPage()
     resultForm->addRow(info("Height modes","Modes between the floor and the ceiling."), heightLabel);
     resultLayout->addLayout(resultForm);
     resultLayout->addWidget(roomView, 1);
+    resultLayout->addWidget(new QLabel("Orange = two modes closer than 5 Hz, the bass booms the most there."));
 
     QVBoxLayout *inputColumn = new QVBoxLayout;
     inputColumn->addWidget(roomBox);

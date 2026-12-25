@@ -1,5 +1,7 @@
 #include "roomview.h"
 #include <QPainter>
+#include <cmath>
+
 
 RoomView::RoomView(QWidget *parent)
     : QWidget(parent)
@@ -13,6 +15,20 @@ void RoomView::setRoom(double newLength, double newWidth, double newHeight)
     roomHeight = newHeight;
     update();
 }
+    static bool hasModeNear(double size, double freq)
+    {
+        if (size <= 0) {
+            return false;
+        }
+        for (int n = 1; n <= 20; n++) {
+            double f = n * 343 / (2 * size);
+            if (std::abs(f - freq) < 5) {
+                return true;
+            }
+        }
+        return false;
+    }
+
 void RoomView::paintEvent(QPaintEvent *)
 {
     QPainter painter(this);
@@ -28,7 +44,6 @@ void RoomView::paintEvent(QPaintEvent *)
     QColor textColor = palette().color(QPalette::WindowText);
 
     painter.setPen(textColor);
-    painter.drawLine(QPointF(left, axisY), QPointF(left + plotWidth, axisY));
     for (int f = 0; f <= maxFreq; f += 50) {
         double x = left + f / maxFreq * plotWidth;
         painter.drawLine(QPointF(x, axisY), QPointF(x, axisY + 4));
@@ -49,6 +64,17 @@ void RoomView::paintEvent(QPaintEvent *)
                     if (f > maxFreq) {
                         break;
                     }
+                     bool close = false;
+                        for (int j = 0; j < 3; j++) {
+                            if (j != i && hasModeNear(sizes[j], f)) {
+                                close = true;
+                            }
+                        }
+                        if (close) {
+                            painter.setPen(QPen(QColor(255, 140, 0), 3));
+                        } else {
+                            painter.setPen(QPen(QColor(0, 170, 255), 3));
+                        }
                     double x = left + f / maxFreq * plotWidth;
                     painter.drawLine(QPointF(x, top + 6), QPointF(x, top + rowHeight - 6));
                 }

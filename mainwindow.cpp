@@ -99,6 +99,7 @@ MainWindow::MainWindow(QWidget *parent)
     pages->addWidget(createCrossoverPage());
     pages->addWidget(createAmpPage());
     pages->addWidget(createRoomPage());
+    pages->addWidget(createWiringPage());
     pages->addWidget(createSpeakerPage());
     setCentralWidget(pages);
 
@@ -108,6 +109,7 @@ MainWindow::MainWindow(QWidget *parent)
     toolList->addItem("Crossover");
     toolList->addItem("Amplifier");
     toolList->addItem("Room modes");
+    toolList->addItem("Speaker wiring");
     toolList->addItem("Speakers");
     QDockWidget * toolDock = new QDockWidget("Tools");
     toolDock->setObjectName("toolDock");
@@ -1072,6 +1074,24 @@ QWidget *MainWindow::createWiringPage()
         int n = countEdit->value();
         int wiring = wiringCombo->currentIndex();
         double total = 0;
+        if (wiring == 0) {
+            total = z * n;
+        } else if (wiring == 1) {
+            total = z / n;
+        } else {
+            if (n < 4 || n % 2 != 0) {
+                totalLabel->setText("-");
+                checkLabel->setText("Series-parallel needs an even number of speakers, at least 4.");
+                return;
+            }
+            total = z * n / 4;
+        }
+        totalLabel->setText(QString("%1 Ω").arg(total, 0, 'f', 1));
+        if (total < minLoadEdit->value()) {
+            checkLabel->setText("⚠ Too low! The amplifier can overheat.");
+        } else {
+            checkLabel->setText("OK - the amplifier can drive it.");
+        }
     };
     connect(impEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     connect(countEdit, &QSpinBox::valueChanged, this, calculate);

@@ -1014,3 +1014,69 @@ QWidget *MainWindow::createRoomPage()
     calculate();
     return roomPage;
 }
+QWidget *MainWindow::createWiringPage()
+{
+    QWidget *wiringPage = new QWidget;
+    QVBoxLayout *wiringLayout = new QVBoxLayout(wiringPage);
+    wiringLayout->addWidget(pageHeader("Speaker wiring", "Total impednce of more speakers on one ampligier channel"));
+
+    QDoubleSpinBox *impEdit = new QDoubleSpinBox;
+    impEdit->setRange(1, 32);
+    impEdit->setSuffix(" Ω");
+    impEdit->setValue(8);
+    QSpinBox *countEdit = new QSpinBox;
+    countEdit->setRange(1, 8);
+    countEdit->setValue(2);
+    QComboBox *wiringCombo = new QComboBox;
+    wiringCombo->addItem("Series");
+    wiringCombo->addItem("Parallel");
+    wiringCombo->addItem("Series-parallel");
+    QDoubleSpinBox *minLoadEdit = new QDoubleSpinBox;
+    minLoadEdit->setRange(1, 16);
+    minLoadEdit->setSuffix(" Ω");
+    minLoadEdit->setValue(4);
+
+    QGroupBox *speakerBox = new QGroupBox("Speakers");
+    QFormLayout *speakerForm = new QFormLayout(speakerBox);
+    speakerForm->addRow(info("Impedance", "Impedance of one speaker, usually 4 or 8 ohms.\nAll speakers should be the same."), impEdit);
+    speakerForm->addRow(info("Number of speakers", "How many speakers you connect to one amplifier chanel."), countEdit);
+    speakerForm->addRow(info("Wiring", "Series - one after another, the impedance goes up.\nParallel - all side by side, the impedance goes down.\nSeries-parallel - two series groups connected in parallel."), wiringCombo);
+
+    QGroupBox *ampBox = new QGroupBox("Amplifier");
+    QFormLayout *ampForm = new QFormLayout(ampBox);
+    ampForm->addRow(info("Minimum load", "The lowest impedance the amplifier can drive.\nYou find it on the back of the amplifier or in its manual."), minLoadEdit);
+
+    QVBoxLayout *inputColumn = new QVBoxLayout;
+    inputColumn->addWidget(speakerBox);
+    inputColumn->addWidget(ampBox);
+    inputColumn->addStretch();
+    QLabel *totalLabel = new QLabel;
+    QLabel *checkLabel = new QLabel;
+    checkLabel->setWordWrap(true);
+    QGroupBox *resultBox = new QGroupBox("results");
+    QFormLayout *resultForm = new QFormLayout(resultBox);
+    resultForm->addRow(info("Total impedance", "What the amplifier sees on its output."), totalLabel);
+    resultForm->addRow(info("Amplifier check", "The total impedance must not be lower than the minimum load,\nor the amplifier can overheat."), checkLabel);
+
+    QVBoxLayout *resultColumn = new QVBoxLayout;
+    resultColumn->addWidget(resultBox);
+    resultColumn->addStretch();
+
+    QHBoxLayout *columns = new QHBoxLayout;
+    columns->addLayout(inputColumn, 1);
+    columns->addLayout(resultColumn, 1);
+    wiringLayout->addLayout(columns, 1);
+
+    auto calculate = [=]() {
+        double z = impEdit->value();
+        int n = countEdit->value();
+        int wiring = wiringCombo->currentIndex();
+        double total = 0;
+    };
+    connect(impEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+    connect(countEdit, &QSpinBox::valueChanged, this, calculate);
+    connect(wiringCombo, &QComboBox::currentIndexChanged, this, calculate);
+    connect(minLoadEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+    calculate();
+    return wiringPage;
+}

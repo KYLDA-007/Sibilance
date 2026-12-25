@@ -30,6 +30,7 @@
 #include <QStatusBar>
 #include <QGroupBox>
 #include <QTabWidget>
+#include "roomview.h"
 
 static QLabel *info(const QString &text, const QString &tip) {
     QLabel *label = new QLabel(text + " ⓘ:");
@@ -982,21 +983,29 @@ QWidget *MainWindow::createRoomPage()
     QLabel *widthLabel = new QLabel;
     QLabel *heightLabel = new QLabel;
     QGroupBox *resultBox = new QGroupBox("Results");
-    QFormLayout *resultForm = new QFormLayout(resultBox);
-    resultForm->addRow(info("Length modes", "AT these frequencies the bass is much louder in some places\nof the room and almost gone in others."), lengthLabel);
+    RoomView *roomView = new RoomView;
+    QVBoxLayout *resultLayout = new QVBoxLayout(resultBox);
+    QFormLayout *resultForm = new QFormLayout;
+    resultForm->addRow(info("Length modes", "At these frequencies the bass is much louder in some places\nof the room and almost gone in others."), lengthLabel);
     resultForm->addRow(info("Width modes", "Modes between the side walls."), widthLabel);
     resultForm->addRow(info("Height modes","Modes between the floor and the ceiling."), heightLabel);
+    resultLayout->addLayout(resultForm);
+    resultLayout->addWidget(roomView, 1);
+
+    QVBoxLayout *inputColumn = new QVBoxLayout;
+    inputColumn->addWidget(roomBox);
+    inputColumn->addStretch();
 
     QHBoxLayout *columns = new QHBoxLayout;
-    columns->addWidget(roomBox, 1);
-    columns->addWidget(resultBox, 1);
-    roomLayout->addLayout(columns);
-    roomLayout->addStretch();
+    columns->addLayout(inputColumn, 1);
+    columns->addWidget(resultBox, 2);
+    roomLayout->addLayout(columns, 1);
 
     auto calculate = [=]() {
         lengthLabel->setText(roomModes(lengthEdit->value()));
         widthLabel->setText(roomModes(widthEdit->value()));
         heightLabel->setText(roomModes(heightEdit->value()));
+        roomView->setRoom(lengthEdit->value(), widthEdit->value(), heightEdit->value());
     };
     connect(lengthEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     connect(widthEdit, &QDoubleSpinBox::valueChanged, this, calculate);

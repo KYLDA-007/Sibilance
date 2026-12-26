@@ -358,6 +358,8 @@ QWidget *MainWindow::createBoxPage()
     drawTabs->addTab(graphView, "Frequency responce");
     drawTabs->addTab(sheetView, "Cutting plan");
     QPushButton *pdfBox = new QPushButton("Export PDF...");
+    QPushButton *openBox = new QPushButton("Open design...");
+    QPushButton *saveBox = new QPushButton("Save design...");
 
     QGroupBox *resultBox = new QGroupBox("Results");
     QVBoxLayout *resultLayout = new QVBoxLayout(resultBox);
@@ -368,7 +370,12 @@ QWidget *MainWindow::createBoxPage()
 
     resultLayout->addLayout(resultForm);
     resultLayout->addWidget(drawTabs, 1);
-    resultLayout->addWidget(pdfBox, 0, Qt::AlignRight);
+   QHBoxLayout *buttonRow = new QHBoxLayout;
+   buttonRow->addStretch();
+   buttonRow->addWidget(openBox);
+   buttonRow->addWidget(saveBox);
+   buttonRow->addWidget(pdfBox);
+   resultLayout->addLayout(buttonRow);
 
     QHBoxLayout *columns = new QHBoxLayout;
     columns->addLayout(inputColumn, 1);
@@ -511,6 +518,52 @@ QWidget *MainWindow::createBoxPage()
             doc.setHtml(html);
             doc.print(&writer);
             QMessageBox::information(this, "Export PDF", "Saved to:\n" + path);
+    });
+    connect(saveBox, &QPushButton::clicked, this, [=](){
+        QString path = QFileDialog::getSaveFileName(this, "Save design", "closed_box.json", "Design files (*.json)");
+        if (path.isEmpty()) {
+            return;
+        }
+        if (!path.endsWith(".json")) {
+            path += ".json";
+        }
+        QJsonObject obj;
+        obj["fs"] = fsEdit->value();
+        obj["qts"] = qtsEdit->value();
+        obj["vas"] = vasEdit->value();
+        obj["qtc"] = qtcEdit->value();
+        obj["wall"] = wallEdit->value();
+        obj["sheetWidth"] = sheetWEdit->value();
+        obj["sheetHeight"] = sheetHEdit->value();
+        obj["kerf"] = kerfEdit->value();
+        QFile file(path);
+        if (!file.open(QIODevice::WriteOnly)) {
+            QMessageBox::warning(this, "Save design", "Could not save to:\n" + path);
+            return;
+        }
+        file.write(QJsonDocument(obj).toJson());
+        statusBar()->showMessage("Design saved to " + path, 5000);
+    });
+    connect(openBox, &QPushButton::clicked, this, [=](){
+        QString path = QFileDialog::getOpenFileName(this, "Open design", QString(), "Design files (*.json)");
+        if (path.isEmpty()) {
+            return;
+        }
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly)) {
+            QMessageBox::warning(this, "Open design", "Could not open:\n" + path);
+            return;
+        }
+        QJsonObject obj = QJsonDocument::fromJson(file.readAll()).object();
+        fsEdit->setValue(obj["fs"].toDouble());
+        qtsEdit->setValue(obj["qts"].toDouble());
+        vasEdit->setValue(obj["vas"].toDouble());
+        qtcEdit->setValue(obj["qtc"].toDouble());
+        wallEdit->setValue(obj["wall"].toDouble());
+        sheetWEdit->setValue(obj["sheetWidth"].toDouble());
+        sheetHEdit->setValue(obj["sheetHeight"].toDouble());
+        kerfEdit->setValue(obj["kerf"].toDouble());
+        statusBar()->showMessage("Design opened from " + path, 5000);
     });
     calculate();
     return boxPage;

@@ -861,6 +861,8 @@ QWidget *MainWindow::createCrossoverPage()
         double rTweeter = tweeterEdit->value();
         int order = orderCombo->currentIndex();
         double coil = 0;
+        double wooferCap = 0;
+        double tweeterCoil = 0;
         double cap = 0;
         if (order == 0) {
             coil = rWoofer / (2 * pi * f) * 1000;
@@ -868,14 +870,13 @@ QWidget *MainWindow::createCrossoverPage()
         } else {
             coil = rWoofer / (pi * f) * 1000;
             cap = 1 / (4 * pi * f * rTweeter) * 1000000;
-            double wooferCap = 1 / (4 * pi * f *rWoofer) * 1000000;
-            double tweeterCoil = rTweeter / (pi * f) * 1000;
+            wooferCap = 1 / (4 * pi * f * rWoofer) * 1000000;
+            tweeterCoil = rTweeter / (pi * f) * 1000;
             wooferCapLabel->setText(QString("%1 µf").arg(wooferCap, 0, 'f', 1));
             tweeterCoilLabel->setText(QString("%1 mH - connect the tweeter with reversed polarity (+ and - swapped).").arg(tweeterCoil, 0, 'f', 2));
         }
         resultForm->setRowVisible(wooferCapLabel, order == 1);
         resultForm->setRowVisible(tweeterCoilLabel, order == 1);
-        crossView->setVisible(order == 0);
         coilLabel->setText(QString("%1 mH").arg(coil, 0, 'f', 2));
         capLabel->setText(QString("%1 µF").arg(cap, 0, 'f', 1));
         double fsTweeter = tweeterFsEdit->value();
@@ -902,7 +903,7 @@ QWidget *MainWindow::createCrossoverPage()
             .arg(r1, 0, 'f', 1)
             .arg(r2, 0, 'f', 1));
          }
-        crossView->setValues(coil, cap, r1, r2);
+        crossView->setValues(coil, cap, r1, r2, wooferCap, tweeterCoil);
     };
     connect(freqEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     connect(orderCombo, &QComboBox::currentIndexChanged, this, calculate);

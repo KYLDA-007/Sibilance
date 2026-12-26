@@ -799,23 +799,38 @@ QWidget *MainWindow::createCrossoverPage()
     tweeterFsEdit->setSingleStep(50);
     tweeterFsEdit->setSuffix(" Hz");
     tweeterFsEdit->setSpecialValueText("unknown");
+    QDoubleSpinBox *wooferSensEdit = new QDoubleSpinBox;
+    wooferSensEdit->setRange(70, 110);
+    wooferSensEdit->setDecimals(1);
+    wooferSensEdit->setSuffix(" dB");
+    wooferSensEdit->setValue(88);
+    QDoubleSpinBox *tweeterSensEdit = new QDoubleSpinBox;
+    tweeterSensEdit->setRange(70, 110);
+    tweeterSensEdit->setDecimals(1);
+    tweeterSensEdit->setSuffix(" dB");
+    tweeterSensEdit->setValue(91);
 
     QGroupBox *inputBox = new QGroupBox("Inputs");
     QFormLayout *inputForm = new QFormLayout(inputBox);
     inputForm->addRow(info("Frequency", "Where the sound is split between the woofer and the tweeter.\nUsually 2000-3500 Hz for a two-way speaker."), freqEdit);
     inputForm->addRow(info("Woofer", "Pick a woofer from your database to fill in its impedance.\nChoose --custom-- to type the value youself."), wooferCombo);
     inputForm->addRow(info("Woofer impedance", "Impedance of the woofer, usually 4 or 8 ohms."), wooferEdit);
+    inputForm->addRow(info("Woofer sensitivity", "How loud the woofer plays with 1W at 1m.\nYou find it in the woofer datasheet."), wooferSensEdit);
     inputForm->addRow(info("Tweeter", "Pick a tweeter from your database to fill in its impedance.\nChoose --custom-- to type the value yourself."), tweeterCombo);
     inputForm->addRow(info("Tweeter impedance", "Impedance of the tweeter, usually 4, 6 or 8 ohms"), tweeterEdit);
     inputForm->addRow(info("Tweeter Fs", "Resonance frequency of the tweeter.\nYou find it in the tweeter datasheet, usually 500-1500 Hz."), tweeterFsEdit);
+    inputForm->addRow(info("Tweeter sensitivity", "How loud the tweeter plays with 1W at 1m.\nYou find it in the tweeter datasheet."), tweeterSensEdit);
     QLabel *coilLabel = new QLabel;
     QLabel *capLabel = new QLabel;
     QLabel *warnLabel = new QLabel;
     warnLabel->setWordWrap(true);
+    QLabel *lpadLabel = new QLabel;
+    lpadLabel->setWordWrap(true);
     CrossoverView *crossView = new CrossoverView;
     QGroupBox *resultBox = new QGroupBox("Results");
     QVBoxLayout *resultLayout = new QVBoxLayout(resultBox);
     QFormLayout *resultForm = new QFormLayout;
+
     resultForm->addRow(info("Woofer coil", "Coil in series with the woofer.\nIt lets the bass throught and stops the high tones."), coilLabel);
     resultForm->addRow(info("Tweeter capacitor", "Capacitor in series with the tweeter.\nIt lets the high tones through and stops the bass"), capLabel);
     resultForm->addRow(info("Tweeter check", "The crossover frequency must be at least 2 x the tweeter Fs.\nCloser to Fs the tweeter moves too much and can be damaged.\nFor a first-order crossover 3 x Fs is safer."), warnLabel);
@@ -829,7 +844,7 @@ QWidget *MainWindow::createCrossoverPage()
     crossLayout->addStretch();
 
 
-    auto calculate = [freqEdit, wooferEdit, tweeterEdit, coilLabel, capLabel, crossView, tweeterFsEdit, warnLabel]() {
+    auto calculate = [freqEdit, wooferEdit, tweeterEdit, coilLabel, capLabel, crossView, tweeterFsEdit, warnLabel, wooferSensEdit, tweeterSensEdit, lpadLabel]() {
         double pi = 3.14159;
         double f = freqEdit->value();
         double rWoofer = wooferEdit->value();
@@ -849,12 +864,26 @@ QWidget *MainWindow::createCrossoverPage()
         } else {
             warnLabel->setText("OK - the tweeter is safe");
         }
+        double attenuation = tweeterSensEdit->value() - wooferSensEdit->value();
+         if (attenuation <= 0) {
+            lpadLabel->setText("Not needed - the tweeter in not louder than the woofer.");
+         } else {
+            double k = std::pow(10, -attenuation / 20);
+            double r1 = rTweeter * (1 - k);
+            double r2 = rTweeter * k /(1 - k);
+            lpadLabel->setText(QString("%1 dB down\nR1 = %2 Ω in series, R2 = %3 Ω in parallel.")
+            .arg(attenuation, 0, 'f', 1)
+            .arg(r1, 0, 'f', 1)
+            .arg(r2, 0, 'f', 1));
+         }
 
     };
     connect(freqEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     connect(wooferEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     connect(tweeterFsEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     connect(tweeterEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+    connect(wooferSensEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+    connect(tweeterSensEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     calculate();
     connect(wooferEdit, &QDoubleSpinBox::valueChanged, this, [wooferCombo](){
         wooferCombo->setCurrentIndex(0);
@@ -863,6 +892,12 @@ QWidget *MainWindow::createCrossoverPage()
         tweeterCombo->setCurrentIndex(0);
     });
     connect(tweeterFsEdit, &QDoubleSpinBox::valueChanged, this, [tweeterCombo](){
+        tweeterCombo->setCurrentIndex(0);
+    });
+    connect(wooferSensEdit, &QDoubleSpinBox::valueChanged, this, [wooferCombo](){
+        wooferCombo->setCurrentIndex(0);
+    });
+    connect(tweeterSensEdit, &QDoubleSpinBox::valueChanged, this, [tweeterCombo](){
         tweeterCombo->setCurrentIndex(0);
     });
     connect(pages, &QStackedWidget::currentChanged, this, [=](int index){
@@ -884,7 +919,11 @@ QWidget *MainWindow::createCrossoverPage()
         }
         const Speaker &s = speakerData[index - 1];
         QSignalBlocker blockWoofer(wooferEdit);
+        QSignalBlocker blockWooferSens(wooferSensEdit);
         wooferEdit->setValue(s.impedance);
+        if (s.sensitivity > 0) {
+            wooferSensEdit->setValue(s.sensitivity);
+        }
         calculate();
     });
     connect(tweeterCombo, &QComboBox::currentIndexChanged, this, [=](int index){
@@ -894,8 +933,12 @@ QWidget *MainWindow::createCrossoverPage()
         const Speaker &s = speakerData[index - 1];
         QSignalBlocker blockTweeter(tweeterEdit);
         QSignalBlocker blockTweeterFs(tweeterFsEdit);
+        QSignalBlocker blockTweeterSens(tweeterSensEdit);
         tweeterEdit->setValue(s.impedance);
         tweeterFsEdit->setValue(s.fs);
+        if (s.sensitivity > 0) {
+            tweeterSensEdit->setValue(s.sensitivity);
+        }
         calculate();
     });
     return crossPage;

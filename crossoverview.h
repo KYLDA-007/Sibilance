@@ -5,7 +5,7 @@ class CrossoverView : public QWidget
     Q_OBJECT
 public:
         CrossoverView(QWidget *parent = nullptr);
-        void setValues(double newCoil, double newCap);
+        void setValues(double newCoil, double newCap, double newR1, double newR2);
 
 protected:
     void paintEvent(QPaintEvent *event) override;
@@ -13,4 +13,6 @@ protected:
 private:
     double coil = 0;
     double cap = 0;
+    double r1 = 0;
+    double r2 = 0;
 };

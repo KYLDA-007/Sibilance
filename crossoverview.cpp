@@ -7,10 +7,12 @@ CrossoverView::CrossoverView(QWidget *parent)
     setFixedSize(440, 220);
 }
 
-void CrossoverView::setValues(double newCoil, double newCap)
+void CrossoverView::setValues(double newCoil, double newCap, double newR1, double newR2)
 {
     coil = newCoil;
     cap = newCap;
+    r1 = newR1;
+    r2 = newR2;
     update();
 }
 void CrossoverView::paintEvent(QPaintEvent *)
@@ -34,11 +36,22 @@ void CrossoverView::paintEvent(QPaintEvent *)
         painter.drawArc(QRectF(160 + i * 20, 40, 20, 20), 0, 180 * 16);
     }
     painter.drawLine(QPointF(240, 50), QPoint(330, 50));
-    painter.drawText(QRectF(140, 15, 120, 20), Qt::AlignCenter, QString("%1 mH").arg(coil, 0, 'f', 1));
+    painter.drawText(QRectF(140, 15, 120, 20), Qt::AlignCenter, QString("%1 mH").arg(coil, 0, 'f', 2));
 
     painter.drawLine(QPointF(195, 115), QPointF(195, 145));
     painter.drawLine(QPointF(205, 115), QPointF(205, 145));
-    painter.drawLine(QPointF(205, 130), QPointF(330, 130));
+    if (r1 > 0) {
+        painter.drawLine(QPointF(205, 130), QPointF(240, 130));
+        painter.drawRect(QRectF(240, 124, 40, 12));
+        painter.drawText(QRectF(220, 104, 80, 20), Qt::AlignCenter, QString("%1 Ω").arg(r1, 0, 'f', 1));
+        painter.drawLine(QPointF(200, 130), QPointF(330, 130));
+        painter.drawLine(QPointF(300, 130), QPointF(300, 145));
+        painter.drawRect(QRectF(294, 145, 12, 30));
+        painter.drawText(QRectF(210, 150, 80, 20), Qt::AlignRight | Qt::AlignVCenter, QString("%1 Ω").arg(r2, 0, 'f', 1));
+        painter.drawLine(QPointF(300, 175), QPointF(300, 190));
+    } else {
+        painter.drawLine(QPointF(205, 130), QPointF(330, 130));
+    }
     painter.drawText(QRectF(140, 90, 120, 20), Qt::AlignCenter, QString("%1 µF").arg(cap, 0, 'f', 1));
 
     int speakerY[2] = {50, 130};

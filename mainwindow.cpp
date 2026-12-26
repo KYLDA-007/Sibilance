@@ -853,7 +853,6 @@ QWidget *MainWindow::createCrossoverPage()
         double cap = 1 / (2 * pi * f * rTweeter) * 1000000;
         coilLabel->setText(QString("%1 mH").arg(coil, 0, 'f', 2));
         capLabel->setText(QString("%1 µF").arg(cap, 0,'f', 1));
-        crossView->setValues(coil, cap);
         double fsTweeter = tweeterFsEdit->value();
         if (fsTweeter <= 0) {
             warnLabel->setText("Fill in the tweeter Fs to check it.");
@@ -865,18 +864,18 @@ QWidget *MainWindow::createCrossoverPage()
             warnLabel->setText("OK - the tweeter is safe");
         }
         double attenuation = tweeterSensEdit->value() - wooferSensEdit->value();
+        double r1 = 0;
+        double r2 = 0;
          if (attenuation <= 0) {
             lpadLabel->setText("Not needed - the tweeter in not louder than the woofer.");
          } else {
             double k = std::pow(10, -attenuation / 20);
-            double r1 = rTweeter * (1 - k);
-            double r2 = rTweeter * k /(1 - k);
-            lpadLabel->setText(QString("%1 dB down\nR1 = %2 Ω in series, R2 = %3 Ω in parallel.")
+             lpadLabel->setText(QString("%1 dB down\nR1 = %2 Ω in series, R2 = %3 Ω in parallel.")
             .arg(attenuation, 0, 'f', 1)
             .arg(r1, 0, 'f', 1)
             .arg(r2, 0, 'f', 1));
          }
-
+        crossView->setValues(coil, cap, r1, r2);
     };
     connect(freqEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     connect(wooferEdit, &QDoubleSpinBox::valueChanged, this, calculate);

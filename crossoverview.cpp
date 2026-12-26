@@ -44,7 +44,7 @@ void CrossoverView::paintEvent(QPaintEvent *)
         painter.drawLine(QPointF(205, 130), QPointF(240, 130));
         painter.drawRect(QRectF(240, 124, 40, 12));
         painter.drawText(QRectF(220, 104, 80, 20), Qt::AlignCenter, QString("%1 Ω").arg(r1, 0, 'f', 1));
-        painter.drawLine(QPointF(200, 130), QPointF(330, 130));
+        painter.drawLine(QPointF(280, 130), QPointF(330, 130));
         painter.drawLine(QPointF(300, 130), QPointF(300, 145));
         painter.drawRect(QRectF(294, 145, 12, 30));
         painter.drawText(QRectF(210, 150, 80, 20), Qt::AlignRight | Qt::AlignVCenter, QString("%1 Ω").arg(r2, 0, 'f', 1));

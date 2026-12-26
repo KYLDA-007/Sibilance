@@ -870,6 +870,8 @@ QWidget *MainWindow::createCrossoverPage()
             lpadLabel->setText("Not needed - the tweeter in not louder than the woofer.");
          } else {
             double k = std::pow(10, -attenuation / 20);
+            r1 = rTweeter * (1 - k);
+            r2 = rTweeter * k / (1 - k);
              lpadLabel->setText(QString("%1 dB down\nR1 = %2 Ω in series, R2 = %3 Ω in parallel.")
             .arg(attenuation, 0, 'f', 1)
             .arg(r1, 0, 'f', 1)

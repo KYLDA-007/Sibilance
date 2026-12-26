@@ -777,6 +777,9 @@ QWidget *MainWindow::createCrossoverPage()
     QWidget *crossPage = new QWidget;
     QVBoxLayout *crossLayout = new QVBoxLayout(crossPage);
     crossLayout->addWidget(pageHeader("Crossover", "First-order passive crossover for a two-way speaker"));
+    QComboBox *orderCombo = new QComboBox;
+    orderCombo->addItem("First order (6 dB/oct)");
+    orderCombo->addItem("Second order (12 dB/oct)");
     QDoubleSpinBox *freqEdit = new QDoubleSpinBox;
     freqEdit->setRange(100, 10000);
     freqEdit->setDecimals(0);
@@ -813,6 +816,7 @@ QWidget *MainWindow::createCrossoverPage()
     QGroupBox *inputBox = new QGroupBox("Inputs");
     QFormLayout *inputForm = new QFormLayout(inputBox);
     inputForm->addRow(info("Frequency", "Where the sound is split between the woofer and the tweeter.\nUsually 2000-3500 Hz for a two-way speaker."), freqEdit);
+    inputForm->addRow(info("Order", "First order - one part per speaker, gentle slope (6 dB/oct).\nSecond order - two parts per speaker, steeper slope (12 dB/oct),\nthe tweeter is better protected. Uses the Linkwitz-Riley alignment."), orderCombo);
     inputForm->addRow(info("Woofer", "Pick a woofer from your database to fill in its impedance.\nChoose --custom-- to type the value youself."), wooferCombo);
     inputForm->addRow(info("Woofer impedance", "Impedance of the woofer, usually 4 or 8 ohms."), wooferEdit);
     inputForm->addRow(info("Woofer sensitivity", "How loud the woofer plays with 1W at 1m.\nYou find it in the woofer datasheet."), wooferSensEdit);
@@ -826,14 +830,20 @@ QWidget *MainWindow::createCrossoverPage()
     warnLabel->setWordWrap(true);
     QLabel *lpadLabel = new QLabel;
     lpadLabel->setWordWrap(true);
+    QLabel *wooferCapLabel = new QLabel;
+    QLabel *tweeterCoilLabel = new QLabel;
+    tweeterCoilLabel->setWordWrap(true);
     CrossoverView *crossView = new CrossoverView;
     QGroupBox *resultBox = new QGroupBox("Results");
     QVBoxLayout *resultLayout = new QVBoxLayout(resultBox);
     QFormLayout *resultForm = new QFormLayout;
 
     resultForm->addRow(info("Woofer coil", "Coil in series with the woofer.\nIt lets the bass throught and stops the high tones."), coilLabel);
+    resultForm->addRow(info("Woofer capacitor", "Capacitor parallel to the woofer (second order only).\nTogether with the coil it stops the high tones twice as fast."), wooferCapLabel);
     resultForm->addRow(info("Tweeter capacitor", "Capacitor in series with the tweeter.\nIt lets the high tones through and stops the bass"), capLabel);
+    resultForm->addRow(info("Tweeter coil", "Coil parallel to the tweeter (second order only).\nTogether with the capacitor in stops the bass twice as fast."), tweeterCoilLabel);
     resultForm->addRow(info("Tweeter check", "The crossover frequency must be at least 2 x the tweeter Fs.\nCloser to Fs the tweeter moves too much and can be damaged.\nFor a first-order crossover 3 x Fs is safer."), warnLabel);
+    resultForm->addRow(info("L-pad", "Two resistors that make the tweeter quieter when it is louder than the woofer.\nR1 goes in series with the tweeter, R2 parallel to the tweeter.\nUse 10 W resistors, R1 gets the most power."), lpadLabel);
     resultLayout->addLayout(resultForm);
     resultLayout->addWidget(crossView);
     resultLayout->addStretch();
@@ -844,21 +854,36 @@ QWidget *MainWindow::createCrossoverPage()
     crossLayout->addStretch();
 
 
-    auto calculate = [freqEdit, wooferEdit, tweeterEdit, coilLabel, capLabel, crossView, tweeterFsEdit, warnLabel, wooferSensEdit, tweeterSensEdit, lpadLabel]() {
+    auto calculate = [=]() {
         double pi = 3.14159;
         double f = freqEdit->value();
         double rWoofer = wooferEdit->value();
         double rTweeter = tweeterEdit->value();
-        double coil = rWoofer / (2 * pi * f) * 1000;
-        double cap = 1 / (2 * pi * f * rTweeter) * 1000000;
+        int order = orderCombo->currentIndex();
+        double coil = 0;
+        double cap = 0;
+        if (order == 0) {
+            coil = rWoofer / (2 * pi * f) * 1000;
+            cap = 1 / (2 * pi * f *rTweeter) * 1000000;
+        } else {
+            coil = rWoofer / (pi * f) * 1000;
+            cap = 1 / (4 * pi * f * rTweeter) * 1000000;
+            double wooferCap = 1 / (4 * pi * f *rWoofer) * 1000000;
+            double tweeterCoil = rTweeter / (pi * f) * 1000;
+            wooferCapLabel->setText(QString("%1 µf").arg(wooferCap, 0, 'f', 1));
+            tweeterCoilLabel->setText(QString("%1 mH - connect the tweeter with reversed polarity (+ and - swapped).").arg(tweeterCoil, 0, 'f', 2));
+        }
+        resultForm->setRowVisible(wooferCapLabel, order == 1);
+        resultForm->setRowVisible(tweeterCoilLabel, order == 1);
+        crossView->setVisible(order == 0);
         coilLabel->setText(QString("%1 mH").arg(coil, 0, 'f', 2));
-        capLabel->setText(QString("%1 µF").arg(cap, 0,'f', 1));
+        capLabel->setText(QString("%1 µF").arg(cap, 0, 'f', 1));
         double fsTweeter = tweeterFsEdit->value();
         if (fsTweeter <= 0) {
             warnLabel->setText("Fill in the tweeter Fs to check it.");
         } else if (f < 2 * fsTweeter) {
             warnLabel->setText(QString("⚠ Too low! Use at least %1 Hz (2 x Fs), or the tweeter can be damaged.").arg(2 * fsTweeter, 0, 'f', 0));
-        } else if (f < 3 * fsTweeter) {
+        } else if (order == 0 && f < 3 * fsTweeter) {
             warnLabel->setText(QString("OK, but %1 Hz (3 x Fs) is safer for a first-order crossover.").arg(3 * fsTweeter, 0, 'f', 0));
         } else {
             warnLabel->setText("OK - the tweeter is safe");
@@ -880,6 +905,7 @@ QWidget *MainWindow::createCrossoverPage()
         crossView->setValues(coil, cap, r1, r2);
     };
     connect(freqEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+    connect(orderCombo, &QComboBox::currentIndexChanged, this, calculate);
     connect(wooferEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     connect(tweeterFsEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     connect(tweeterEdit, &QDoubleSpinBox::valueChanged, this, calculate);

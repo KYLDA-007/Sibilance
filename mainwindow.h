@@ -42,6 +42,7 @@ private:
     QWidget *createCrossoverPage();
     QWidget *createRoomPage();
     QWidget *createWiringPage();
+    QWidget *createBandpassPage();
     QString speakersFilePath() const;
     void saveSpeakers();
     void loadSpeakers();

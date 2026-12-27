@@ -96,6 +96,7 @@ MainWindow::MainWindow(QWidget *parent)
     pages = new QStackedWidget;
     pages->addWidget(createBoxPage());
     pages->addWidget(createVentedPage());
+    pages->addWidget(createBandpassPage());
     pages->addWidget(createCrossoverPage());
     pages->addWidget(createAmpPage());
     pages->addWidget(createRoomPage());
@@ -106,6 +107,7 @@ MainWindow::MainWindow(QWidget *parent)
     QListWidget *toolList = new QListWidget;
     toolList->addItem("Closed box");
     toolList->addItem("Bass reflex");
+    toolList->addItem("Bandpass");
     toolList->addItem("Crossover");
     toolList->addItem("Amplifier");
     toolList->addItem("Room modes");
@@ -1224,3 +1226,80 @@ QWidget *MainWindow::createWiringPage()
     calculate();
     return wiringPage;
 }
+QWidget *MainWindow::createBandpassPage()
+{
+    QWidget *bandpassPage = new QWidget;
+    QVBoxLayout *bandpassLayout = new QVBoxLayout(bandpassPage);
+    bandpassLayout->addWidget(pageHeader("Bandpass", "4th order bandpass box"));
+
+    QDoubleSpinBox *fsEdit = new QDoubleSpinBox;
+    fsEdit->setRange(0, 500);
+    fsEdit->setSuffix(" Hz");
+    QDoubleSpinBox *qtsEdit = new QDoubleSpinBox;
+    qtsEdit->setRange(0, 2);
+    qtsEdit->setDecimals(3);
+    QDoubleSpinBox *vasEdit = new QDoubleSpinBox;
+    vasEdit->setRange(0, 1000);
+    vasEdit->setSuffix(" l");
+    QDoubleSpinBox *gainEdit = new QDoubleSpinBox;
+    gainEdit->setRange(-6, 12);
+    gainEdit->setSuffix(" dB");
+    QDoubleSpinBox *portEdit = new QDoubleSpinBox;
+    portEdit->setRange(2, 30);
+    portEdit->setSuffix(" cm");
+    portEdit->setValue(10);
+
+    QGroupBox *inputBox = new QGroupBox("Inputs");
+    QFormLayout *inputForm = new QFormLayout(inputBox);
+    inputForm->addRow(info("Fs", "Resonance frequency of the speaker."), fsEdit);
+    inputForm->addRow(info("Qts", "Total Q factor of the speaker."), qtsEdit);
+    inputForm->addRow(info("Vas", "Equivalent volume of the speakers."), vasEdit);
+    inputForm->addRow(info("Gain", "More gain = louder, but a narrower band"), gainEdit);
+    inputForm->addRow(info("Port diameter", "Inner diameter of the port tube"), portEdit);
+
+    QLabel *chamberLabel = new QLabel;
+    QLabel *tuningLabel = new QLabel;
+    QLabel *portLabel = new QLabel;
+    QGroupBox *resultBox = new QGroupBox("Results");
+    QFormLayout *resultForm = new QFormLayout(resultBox);
+    resultForm->addRow(info("Chambers", "Rear = sealed, front = with the port."), chamberLabel);
+    resultForm->addRow(info("Tuning", "Port tuning and the band the box plays."), tuningLabel);
+    resultForm->addRow(info("Port", "How long the port tube must be."), portLabel);
+
+    QHBoxLayout *columns = new QHBoxLayout;
+    columns->addWidget(inputBox, 1, Qt::AlignTop);
+    columns->addWidget(resultBox, 1, Qt::AlignTop);
+    bandpassLayout->addLayout(columns, 1);
+
+    auto calculate = [=]() {
+        double fs = fsEdit->value();
+        double qts = qtsEdit->value();
+        double vas = vasEdit->value();
+        double qbp = std::pow(10, gainEdit->value() / 40) / 1.4;
+        if (fs <= 0 || qts <= 0 || vas <= 0 || qbp <= qts) {
+            chamberLabel->setText("Fill in Fs, Qts and Vas or add more gain");
+            tuningLabel->clear();
+            portLabel->clear();
+            return;
+        }
+        double vr = vas / (std::pow(qbp / qts, 2) - 1);
+        double vf = std::pow(1.4 * qts, 2) * vas;
+        double fb = qbp * fs / qts;
+        double x = 0.7206 / qbp;
+        double fl = fb * (std::sqrt(x * x + 4) - x) / 2;
+        double fh = fl + fb * x;
+        double d = portEdit->value();
+        double length = 23562.5 * d * d / (fb * fb * vf) - 0.732 * d;
+        chamberLabel->setText(QString("Rear %1 l, front %2 l").arg(vr, 0, 'f', 1).arg(vf, 0, 'f', 1));
+        tuningLabel->setText(QString("Fb %1 Hz, plays %2 - %3 Hz").arg(fb, 0, 'f', 1).arg(fl, 0, 'f', 0).arg(fh, 0, 'f', 0));
+        portLabel->setText(QString("Ø%1 cm, length %2 cm").arg(d, 0, 'f', 1).arg(length, 0, 'f', 1));
+    };
+    connect(fsEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+    connect(qtsEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+    connect(vasEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+    connect(gainEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+    connect(portEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+    calculate();
+    return bandpassPage;
+}
+

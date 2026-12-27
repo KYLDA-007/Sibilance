@@ -1231,7 +1231,7 @@ QWidget *MainWindow::createBandpassPage()
     QWidget *bandpassPage = new QWidget;
     QVBoxLayout *bandpassLayout = new QVBoxLayout(bandpassPage);
     bandpassLayout->addWidget(pageHeader("Bandpass", "4th order bandpass box"));
-
+    QComboBox *speakerCombo = new QComboBox;
     QDoubleSpinBox *fsEdit = new QDoubleSpinBox;
     fsEdit->setRange(0, 500);
     fsEdit->setSuffix(" Hz");
@@ -1251,6 +1251,7 @@ QWidget *MainWindow::createBandpassPage()
 
     QGroupBox *inputBox = new QGroupBox("Inputs");
     QFormLayout *inputForm = new QFormLayout(inputBox);
+    inputForm->addRow(info("Speaker", "Pick a speaker from your database.\nChoose --custom-- to type the values yourself."), speakerCombo);
     inputForm->addRow(info("Fs", "Resonance frequency of the speaker."), fsEdit);
     inputForm->addRow(info("Qts", "Total Q factor of the speaker."), qtsEdit);
     inputForm->addRow(info("Vas", "Equivalent volume of the speakers."), vasEdit);
@@ -1299,6 +1300,35 @@ QWidget *MainWindow::createBandpassPage()
     connect(vasEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     connect(gainEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     connect(portEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+    auto switchToCustom = [speakerCombo]() {
+        speakerCombo->setCurrentIndex(0);
+    };
+    connect(fsEdit, &QDoubleSpinBox::valueChanged, this, switchToCustom);
+    connect(qtsEdit, &QDoubleSpinBox::valueChanged, this, switchToCustom);
+    connect(vasEdit, &QDoubleSpinBox::valueChanged, this, switchToCustom);
+    connect(pages, &QStackedWidget::currentChanged, this, [=](int index) {
+        if (pages->widget(index) != bandpassPage) {
+        return;
+    }
+    speakerCombo->clear();
+    speakerCombo->addItem("--custom--");
+    for (const Speaker &s : speakerData) {
+        speakerCombo->addItem(s.name);
+        }
+    });
+    connect(speakerCombo, &QComboBox::currentIndexChanged, this, [=](int index) {
+        if (index <= 0) {
+            return;
+        }
+        const Speaker &s = speakerData[index - 1];
+        QSignalBlocker blockFs(fsEdit);
+        QSignalBlocker blockQts(qtsEdit);
+        QSignalBlocker blockVas(vasEdit);
+        fsEdit->setValue(s.fs);
+        qtsEdit->setValue(s.qts);
+        vasEdit->setValue(s.vas);
+        calculate();
+    });
     calculate();
     return bandpassPage;
 }

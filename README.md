@@ -54,29 +54,58 @@ Everything is in one window. Pick a tool in the **Tools** panel on the left and 
 
 - **Speaker picker** - fills in the impedance of the woofer and the tweeter from the database.
 - **Schematic** - shows the circurit with the calculated values
+- **L-pad** - when the tweeter is louder than the woofer, it calculates two resistors that bring it down
+- **Second order** - choose first order (6 dB/oct) or second order (12 dB/oct, Linkwitz-Riley). The schematic shows the extra parts and the reversed tweeter
+
+### Bandpass box
+
+![Bandpass](screenshots/bandpass.png)
+
+- **Speaker picker** - fills in Fs, Qts and Vas from the database
+- **Two chambers** - volume of the sealed rear chamber and the vented front chamber
+- **Gain** - more gain = louder, but a narrower band 
+-**Tuning and passband** - port tuning and the frequencies the box plays
+- **Port length** - from the port diameter
+
+### Room modes
+
+![Room modes](screenshots/roommodes.png)
+
+- **Room size** - length, width and height of your room
+- **Modes** - the bass resonances for each dimensions
+- **Graph** - orange lines show where modes of two dimensions meet (the worst boom)
+
+### Speaker wiring
+
+![Speaker wiring](screenshots/speaker%20wiring.png)
+
+- **Wiring** -series, parallel or series-parallel
+- **Total impedance** - what the amplifier sees
+- **Amplifier check** - warns whet the impedance is too low for your amplifier
+
 ## How to run
- 
-You need Qt 6 (Widgets and Multimedia), CMake and a C++17 compiler.
- 
+You need Qt 6 (Widgets), CMake and a C++17 compiler.
+
 On Debian / Ubuntu / Linux Mint:
- 
 ```
-sudo apt install qt6-base-dev qt6-multimedia-dev cmake g++
+sudo apt install qt6-base-dev cmake g++
 ```
- 
 Build and run:
  
 ```
-git clone <repo-url>
+git clone https://github.com/KYLDA-007/Sibilance.git
 cd Sibilance
 cmake -B build
 cmake --build build
 ./build/Sibilance
 ```
+
+## Versions
+- **v0.5.0** - newest
+- **v0.4.0** - new UI with Tools panel
  
 ## Planned
 
-- L-pad and second-order crossover
-- Saved box designs 
-- Room models - calculate the bass resonances of your room from its size
-- Bandpass box - a new box type next to closed box and bass reflex 
+- Ripple choice (S) and a frequency response graph for the bandpass box 
+- Save and open designs for bass reflex and crossover
+- Cable loss - how much power you loose in long speaker cables

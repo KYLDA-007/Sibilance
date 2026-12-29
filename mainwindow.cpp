@@ -31,6 +31,7 @@
 #include <QGroupBox>
 #include <QTabWidget>
 #include "roomview.h"
+#include "crossovergraph.h"
 
 static QLabel *info(const QString &text, const QString &tip) {
     QLabel *label = new QLabel(text + " ⓘ:");
@@ -889,6 +890,10 @@ QWidget *MainWindow::createCrossoverPage()
     QLabel *tweeterCoilLabel = new QLabel;
     tweeterCoilLabel->setWordWrap(true);
     CrossoverView *crossView = new CrossoverView;
+    CrossoverGraph *crossGraph = new CrossoverGraph;
+    QTabWidget *crossTabs = new QTabWidget;
+    crossTabs->addTab(crossView, "Schematic");
+    crossTabs->addTab(crossGraph, "Frequency response");
     QGroupBox *resultBox = new QGroupBox("Results");
     QVBoxLayout *resultLayout = new QVBoxLayout(resultBox);
     QFormLayout *resultForm = new QFormLayout;
@@ -900,7 +905,7 @@ QWidget *MainWindow::createCrossoverPage()
     resultForm->addRow(info("Tweeter check", "The crossover frequency must be at least 2 x the tweeter Fs.\nCloser to Fs the tweeter moves too much and can be damaged.\nFor a first-order crossover 3 x Fs is safer."), warnLabel);
     resultForm->addRow(info("L-pad", "Two resistors that make the tweeter quieter when it is louder than the woofer.\nR1 goes in series with the tweeter, R2 parallel to the tweeter.\nUse 10 W resistors, R1 gets the most power."), lpadLabel);
     resultLayout->addLayout(resultForm);
-    resultLayout->addWidget(crossView);
+    resultLayout->addWidget(crossTabs);
     resultLayout->addStretch();
     QHBoxLayout *columns = new QHBoxLayout;
     columns->addWidget(inputBox, 1);

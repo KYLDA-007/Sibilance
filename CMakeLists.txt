@@ -21,6 +21,8 @@ qt_add_executable(Sibilance
     crossoverview.cpp
     roomview.h
     roomview.cpp
+    crossovergraph.h
+    crossovergraph.cpp
 )
 target_link_libraries(Sibilance PRIVATE Qt${QT_VERSION_MAJOR}::Widgets)
 

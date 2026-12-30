@@ -1254,6 +1254,11 @@ QWidget *MainWindow::createBandpassPage()
     portEdit->setRange(2, 30);
     portEdit->setSuffix(" cm");
     portEdit->setValue(10);
+    QComboBox *sCombo = new QComboBox;
+    sCombo->addItem("0.7 - flat");
+    sCombo->addItem("0.6 - wider, small bump");
+    sCombo->addItem("0.5 - widest, bigger bump");
+
 
     QGroupBox *inputBox = new QGroupBox("Inputs");
     QFormLayout *inputForm = new QFormLayout(inputBox);
@@ -1263,6 +1268,7 @@ QWidget *MainWindow::createBandpassPage()
     inputForm->addRow(info("Vas", "Equivalent volume of the speakers."), vasEdit);
     inputForm->addRow(info("Gain", "More gain = louder, but a narrower band"), gainEdit);
     inputForm->addRow(info("Port diameter", "Inner diameter of the port tube"), portEdit);
+    inputForm->addRow(info("S", "Shape of the response.\n0.7 = flat, smaller = wider band with a small bump."), sCombo);
 
     QLabel *chamberLabel = new QLabel;
     QLabel *tuningLabel = new QLabel;
@@ -1282,7 +1288,16 @@ QWidget *MainWindow::createBandpassPage()
         double fs = fsEdit->value();
         double qts = qtsEdit->value();
         double vas = vasEdit->value();
-        double qbp = std::pow(10, gainEdit->value() / 40) / 1.4;
+        double s = 0.7;
+        double b = 0.7206;
+        if (speakerCombo->currentIndex() == 1) {
+            s = 0.6;
+            b = 0.9560;
+        } else if (sCombo->currentIndex() == 2) {
+            s = 0.5;
+            b = 1.2712;
+        }
+        double qbp = std::pow(10, gainEdit->value() / 40) / (2 * s);
         if (fs <= 0 || qts <= 0 || vas <= 0 || qbp <= qts) {
             chamberLabel->setText("Fill in Fs, Qts and Vas or add more gain");
             tuningLabel->clear();
@@ -1290,9 +1305,9 @@ QWidget *MainWindow::createBandpassPage()
             return;
         }
         double vr = vas / (std::pow(qbp / qts, 2) - 1);
-        double vf = std::pow(1.4 * qts, 2) * vas;
+        double vf = std::pow(2 * s * qts, 2) * vas;
         double fb = qbp * fs / qts;
-        double x = 0.7206 / qbp;
+        double x = b / qbp;
         double fl = fb * (std::sqrt(x * x + 4) - x) / 2;
         double fh = fl + fb * x;
         double d = portEdit->value();
@@ -1306,6 +1321,7 @@ QWidget *MainWindow::createBandpassPage()
     connect(vasEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     connect(gainEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     connect(portEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+    connect(sCombo, &QComboBox::currentIndexChanged, this, calculate);
     auto switchToCustom = [speakerCombo]() {
         speakerCombo->setCurrentIndex(0);
     };

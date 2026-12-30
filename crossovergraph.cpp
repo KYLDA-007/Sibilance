@@ -53,4 +53,55 @@ CrossoverGraph::CrossoverGraph(QWidget *parent)
         }
         painter.drawText(10, 18, "dB");
         painter.drawText(width() - 28, height() - 35, "Hz");
+        if (crossFreq <= 0) {
+            return;
+        }
+
+        painter.setPen(QPen(textColor, 1, Qt::DashLine));
+        painter.drawLine(QPointF(xPos(crossFreq), yPos(6)), QPointF(xPos(crossFreq), yPos(-30)));
+
+        double lastX = 0;
+        double lastWoofer = 0;
+        double lastTweeter = 0;
+        for (double f = 100; f <= 20000; f = f * 1.03) {
+            double r = f / crossFreq;
+            double woofer = 0;
+            double tweeter = 0;
+            if (order == 0) {
+                woofer = 1 / std::sqrt(1 + r * r);
+                tweeter = r / std::sqrt(1 + r * r);
+            } else {
+                woofer = 1 / (1 + r * r);
+                tweeter = r * r / (1 + r * r );
+            }
+            double wooferDb = 20 * std::log10(woofer);
+            double tweeterDb = 20 * std::log10(tweeter);
+            if (wooferDb < -30) {
+                wooferDb = -30;
+            }
+            if (tweeterDb < -30) {
+                tweeterDb = -30;
+            }
+            double x = xPos(f);
+            double wooferY = yPos(wooferDb);
+            double tweeterY = yPos(tweeterDb);
+            if (f > 100) {
+                painter.setPen(QPen(QColor(0, 170, 255), 2));
+                painter.drawLine(QPointF(lastX, lastWoofer), QPointF(x, wooferY));
+                painter.setPen(QPen(QColor(255, 140, 0), 2));
+                painter.drawLine(QPointF(lastX, lastTweeter), QPointF(x, tweeterY)); 
+            }
+            lastX = x;
+            lastWoofer = wooferY;
+            lastTweeter = tweeterY;
+        }
+        painter.setPen(QPen(QColor(80, 200, 120), 2, Qt::DashLine));
+        painter.drawLine(QPointF(xPos(100), yPos(0)), QPointF(xPos(20000), yPos(0)));
+
+       painter.setPen(QColor(0, 170, 255));
+       painter.drawText(QPointF(xPos(100) + 10, yPos(3)), "Woofer");
+       painter.setPen(QColor(255, 140, 0));
+       painter.drawText(QPointF(xPos(100) + 80, yPos(3)), "Tweeter");
+       painter.setPen(QColor(80, 200, 120));
+       painter.drawText(QPointF(xPos(100) + 150, yPos(3)), "Together");
     }

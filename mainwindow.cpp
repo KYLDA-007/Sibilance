@@ -964,6 +964,7 @@ QWidget *MainWindow::createCrossoverPage()
             .arg(r2, 0, 'f', 1));
          }
         crossView->setValues(coil, cap, r1, r2, wooferCap, tweeterCoil);
+        crossGraph->setCrossover(f, order);
     };
     connect(freqEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     connect(orderCombo, &QComboBox::currentIndexChanged, this, calculate);

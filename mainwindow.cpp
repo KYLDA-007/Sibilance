@@ -32,6 +32,7 @@
 #include <QTabWidget>
 #include "roomview.h"
 #include "crossovergraph.h"
+#include "bandpassgraph.h"
 
 static QLabel *info(const QString &text, const QString &tip) {
     QLabel *label = new QLabel(text + " ⓘ:");
@@ -1282,7 +1283,9 @@ QWidget *MainWindow::createBandpassPage()
     QHBoxLayout *columns = new QHBoxLayout;
     columns->addWidget(inputBox, 1, Qt::AlignTop);
     columns->addWidget(resultBox, 1, Qt::AlignTop);
-    bandpassLayout->addLayout(columns, 1);
+    bandpassLayout->addLayout(columns);
+    BandpassGraph *graph = new BandpassGraph;
+    bandpassLayout->addWidget(graph, 1);
 
     auto calculate = [=]() {
         double fs = fsEdit->value();
@@ -1290,7 +1293,7 @@ QWidget *MainWindow::createBandpassPage()
         double vas = vasEdit->value();
         double s = 0.7;
         double b = 0.7206;
-        if (speakerCombo->currentIndex() == 1) {
+        if (sCombo->currentIndex() == 1) {
             s = 0.6;
             b = 0.9560;
         } else if (sCombo->currentIndex() == 2) {
@@ -1302,6 +1305,7 @@ QWidget *MainWindow::createBandpassPage()
             chamberLabel->setText("Fill in Fs, Qts and Vas or add more gain");
             tuningLabel->clear();
             portLabel->clear();
+            graph->setResponse(0, 0, 0);
             return;
         }
         double vr = vas / (std::pow(qbp / qts, 2) - 1);
@@ -1315,6 +1319,7 @@ QWidget *MainWindow::createBandpassPage()
         chamberLabel->setText(QString("Rear %1 l, front %2 l").arg(vr, 0, 'f', 1).arg(vf, 0, 'f', 1));
         tuningLabel->setText(QString("Fb %1 Hz, plays %2 - %3 Hz").arg(fb, 0, 'f', 1).arg(fl, 0, 'f', 0).arg(fh, 0, 'f', 0));
         portLabel->setText(QString("Ø%1 cm, length %2 cm").arg(d, 0, 'f', 1).arg(length, 0, 'f', 1));
+        graph->setResponse(fl, fh, gainEdit->value());
     };
     connect(fsEdit, &QDoubleSpinBox::valueChanged, this, calculate);
     connect(qtsEdit, &QDoubleSpinBox::valueChanged, this, calculate);

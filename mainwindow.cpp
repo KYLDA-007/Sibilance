@@ -599,6 +599,12 @@ QWidget *MainWindow::createVentedPage()
     wallEdit->setRange(3, 50);
     wallEdit->setSuffix(" mm");
     wallEdit->setValue(18);
+    QDoubleSpinBox *sdEdit = new QDoubleSpinBox;
+    sdEdit->setRange(0, 2000);
+    sdEdit->setSuffix(" cm2");
+    QDoubleSpinBox *xmaxEdit = new QDoubleSpinBox;
+    xmaxEdit->setRange(0, 30);
+    xmaxEdit->setSuffix(" mm");
     QLabel *resultLabel = new QLabel;
     QLabel *portLabel = new QLabel;
     QLabel *sizeLabel = new QLabel;
@@ -609,6 +615,8 @@ QWidget *MainWindow::createVentedPage()
     speakerForm->addRow(info("Fs", "Resonance frequency of the speaker in free air.\nYou find it in the speaker datasheet."), fsEdit);
     speakerForm->addRow(info("Qts", "Total Q factor - how much the speaker resonance is damped.\nBass reflex works best with Qts between 0.2 and 0.5."), qtsEdit);
     speakerForm->addRow(info("Vas", "Equivalent volume - air volume as stiff as the speaker suspension.\nBigger Vas needs a bigger box."), vasEdit);
+    speakerForm->addRow(info("Sd", "Cone area of the speaker.\nYou find it in the datasheet."), sdEdit);
+    speakerForm->addRow(info("Xmax", "How far the cone can move one way.\nYou find it in the datasheet."), xmaxEdit);
     QGroupBox *designBox = new QGroupBox("Box");
     QFormLayout *designForm = new QFormLayout(designBox);
     designForm->addRow(info("Port diameter", "Inner diameter of the port tube.\nBigger diameter = less air noise, but a longer port."), portEdit);
@@ -645,7 +653,7 @@ QWidget *MainWindow::createVentedPage()
             speakerCombo->addItem(s.name);
         }
     });
-    auto calculate = [fsEdit, qtsEdit, vasEdit, portEdit, portCountEdit, portLabel, resultLabel, wallEdit, sizeLabel, graphView]() {
+    auto calculate = [fsEdit, qtsEdit, vasEdit, portEdit, portCountEdit, portLabel, resultLabel, wallEdit, sizeLabel, graphView, sdEdit, xmaxEdit]() {
         double fs = fsEdit->value();
         double qts = qtsEdit->value();
         double vas = vasEdit->value();
@@ -684,6 +692,17 @@ QWidget *MainWindow::createVentedPage()
             } else if (length * 10 > h) {
                 portText += "\nToo long for the box - use smaller diameter or fewer ports";
             }
+            double sd = sdEdit->value() / 10000;
+            double xmax = xmaxEdit->value() / 1000;
+            double r = d / 200;
+            double portArea = n * 3.1416 * r * r;
+            double speed = sd * xmax * 2 * 3.1416 * fb / portArea;
+            if (speed > 0) {
+                portText += QString("\nAir speed: %1 m/s").arg(speed, 0, 'f', 1);
+                if (speed > 17) {
+                    portText += " - too fast, the port will be noisy.\nUse a bigger diameter or more ports";
+                }
+            }
             portLabel->setText(portText);
             double depth = w * 0.618;
             double t = wallEdit->value();
@@ -702,6 +721,8 @@ QWidget *MainWindow::createVentedPage()
         connect(portEdit, &QDoubleSpinBox::valueChanged, this, calculate);
         connect(portCountEdit, &QSpinBox::valueChanged, this, calculate);
         connect(wallEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+        connect(sdEdit, &QDoubleSpinBox::valueChanged, this, calculate);
+        connect(xmaxEdit, &QDoubleSpinBox::valueChanged, this, calculate);
         auto switchToCustom = [speakerCombo]() {
             speakerCombo->setCurrentIndex(0);
         };

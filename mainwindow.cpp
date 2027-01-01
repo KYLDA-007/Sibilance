@@ -172,6 +172,12 @@ QWidget *MainWindow::createSpeakerPage()
     QDoubleSpinBox *vasEdit = new QDoubleSpinBox;
     vasEdit->setRange(0, 1000);
     vasEdit->setSuffix(" l");
+    QDoubleSpinBox *sdEdit = new QDoubleSpinBox;
+    sdEdit->setRange(0, 2000);
+    sdEdit->setSuffix(" cm2");
+    QDoubleSpinBox *xmaxEdit = new QDoubleSpinBox;
+    xmaxEdit->setRange(0, 30);
+    xmaxEdit->setSuffix(" mm");
     QPushButton *addSpeaker = new QPushButton("Add");
     QPushButton *deleteSpeaker = new QPushButton("Delete");
     QPushButton *saveSpeaker = new QPushButton("Save");
@@ -198,6 +204,8 @@ QWidget *MainWindow::createSpeakerPage()
     tsForm->addRow("Fs", fsEdit);
     tsForm->addRow("Qts", qtsEdit);
     tsForm->addRow("Vas", vasEdit);
+    tsForm->addRow("Sd", sdEdit);
+    tsForm->addRow("Xmax", xmaxEdit);
 
     QVBoxLayout *detailColumn = new QVBoxLayout;
     detailColumn->addWidget(generalBox);
@@ -224,6 +232,8 @@ QWidget *MainWindow::createSpeakerPage()
         s.fs = fsEdit->value();
         s.qts = qtsEdit->value();
         s.vas = vasEdit->value();
+        s.sd = sdEdit->value();
+        s.xmax = xmaxEdit->value();
         speakerData.append(s);
         speakerList->addItem(s.name);
         speakerList->setCurrentRow(speakerList->count() - 1);
@@ -243,6 +253,8 @@ QWidget *MainWindow::createSpeakerPage()
             fsEdit->setValue(s.fs);
             qtsEdit->setValue(s.qts);
             vasEdit->setValue(s.vas);
+            sdEdit->setValue(s.sd);
+            xmaxEdit->setValue(s.xmax);
         });
                     connect(saveSpeaker, &QPushButton::clicked, this,
                 [=](){
@@ -263,6 +275,8 @@ QWidget *MainWindow::createSpeakerPage()
                     s.fs = fsEdit->value();
                     s.qts = qtsEdit->value();
                     s.vas = vasEdit->value();
+                    s.sd = sdEdit->value();
+                    s.xmax = xmaxEdit->value();
                     speakerList->item(row)->setText(s.name);
                     saveSpeakers();
                 });
@@ -740,6 +754,8 @@ QWidget *MainWindow::createVentedPage()
             fsEdit->setValue(s.fs);
             qtsEdit->setValue(s.qts);
             vasEdit->setValue(s.vas);
+            sdEdit->setValue(s.sd);
+            xmaxEdit->setValue(s.xmax);
             calculate();
         });
         calculate();
@@ -1075,6 +1091,8 @@ void MainWindow::saveSpeakers()
         obj["fs"] = s.fs;
         obj["qts"] = s.qts;
         obj["vas"] = s.vas;
+        obj["sd"] = s.sd;
+        obj["xmax"] = s.xmax;
         array.append(obj);
     }
     QFile file(speakersFilePath());
@@ -1104,6 +1122,10 @@ void MainWindow::loadSpeakers()
         s.fs = obj["fs"].toDouble();
         s.qts = obj["qts"].toDouble();
         s.vas = obj["vas"].toDouble();
+        s.sd = obj["sd"].toDouble();
+        s.xmax = obj["xmax"].toDouble();
+
+
         speakerData.append(s);
     }
 }
